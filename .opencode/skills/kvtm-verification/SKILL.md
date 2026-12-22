@@ -28,7 +28,7 @@ $f = Get-ChildItem src -Recurse -Filter *.js; $bad = @($f | Where-Object { node 
 | `node tools/test-r15.cjs` | `PASS 72 R15 assertions` |
 | `node tools/test-r16.cjs` | `PASS 45 R16 assertions` |
 | `node tools/test-r17.cjs` | `PASS 26 R17 assertions` |
-| `node tools/test-r17b.cjs` | `PASS 445 R17b assertions` |
+| `node tools/test-r17b.cjs` | `PASS 440 R17b assertions` |
 
 Also run any newer `tools/test-r*.cjs`. No PASS line means failure. Counts may rise; a drop needs a documented reason. New behaviour gets new assertions in the current phase's suite.
 
@@ -36,7 +36,7 @@ The suites load an explicit list of `src` files into Node `vm` with a fake DOM, 
 
 ## 3. Assets and entrypoints
 
-`python tools/verify.py` must print `PASS: 443 files, 488 references, original SHA-256 verified` after R17b Part B (the pre-R17b baseline was 438 / 483), plus any later intentional additions. A suffix about CRLF normalised to LF is normal on Windows.
+`python tools/verify.py` must print `PASS: 442 files, 487 references, original SHA-256 verified` after the R17b Part B art review (the pre-R17b baseline was 438 / 483), plus any later intentional additions. A suffix about CRLF normalised to LF is normal on Windows.
 
 It checks asset hashes and file set, script/stylesheet order against `index.html`, unregistered `assets/...` paths, and the baseline hash. It does not check registry contents or manifest summary counts.
 

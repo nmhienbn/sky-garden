@@ -17,7 +17,7 @@ const STATE = {
   activeTab: "seeds", selectedTool: null, potMenu: null, movingPot: null, movingDecor: null, movingMachine: null, mouse: { x: -999, y: -999 }, xmasGiftClaimed: false,
   inventory: {
     flw_purple: 15, flw_pink: 15, flw_red: 12, flw_flame: 8, flw_snow: 10, flw_rose: 10, flw_sunflower: 9,
-    crop_onion: 15, crop_cucumber: 12, crop_tomato: 18, crop_monster: 15, flw_jelly: 10, flw_coral: 8, flw_marigold: 6, flw_radish: 6, crop_bean_red: 6,
+    crop_onion: 15, crop_cucumber: 12, crop_tomato: 18, crop_monster: 15, flw_jelly: 10, flw_coral: 8, flw_marigold: 6, flw_radish: 6,
     pot_clay: 4, pot_porcelain: 3, pot_gold: 3, pot_frost: 2, pot_pearl: 2, pot_artemis: 2, pot_poseidon: 2, pot_elf_m: 1, pot_elf_f: 1,
     pot_ruby_wing: 3, pot_crystal_swan: 2, pot_jade_dragon: 2, pot_ocean_mermaid: 2,
     pot_leo: 3, pot_libra: 3, pot_gemini: 3, pot_phoenix_flame: 3, pot_taurus: 3, pot_sagittarius: 3,

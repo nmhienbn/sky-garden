@@ -672,7 +672,7 @@ for (const version of [8, 9, 10, 11, 12, 13]) {
   check(t, `EXPEDITION_STAGES.find(s=>s.id===304).bossSprite==='war_cucumber'`, 'stage 304 uses the registered cucumber sprite');
 }
 
-// --- R17b Part B: approved shop pots, red bean, and their save/asset contracts. ---
+// --- R17b Part B: approved shop pots and their save/asset contracts. ---
 const NEW_POTS = {
   pot_kirin: ['Chậu Kì Lân', 145],
   pot_diamond: ['Chậu Kim Cương', 150],
@@ -698,19 +698,11 @@ const NEW_POTS = {
 }
 {
   const t = boot();
-  check(t, `Object.hasOwn(SEEDS,'crop_bean_red')`, 'crop_bean_red exists in SEEDS');
-  equal(t.run('SEEDS.crop_bean_red.name'), 'Đậu Đỏ', 'crop_bean_red name');
-  equal(t.run('SEEDS.crop_bean_red.isVeg'), true, 'crop_bean_red is a vegetable');
-  equal(t.run('SEEDS.crop_bean_red.sprite'), 'crop_bean_red', 'crop_bean_red sprite key');
-  check(t, `Object.hasOwn(ASSET_DATA,SEEDS.crop_bean_red.sprite)&&typeof ASSET_DATA[SEEDS.crop_bean_red.sprite]==='string'`, 'crop_bean_red sprite is registered');
-  equal(t.run('SEED_LEVELS.crop_bean_red'), 26, 'crop_bean_red unlock level');
-  check(t, `Array.isArray(FARM_CARE.crop_bean_red)&&FARM_CARE.crop_bean_red.length===2&&FARM_CARE.crop_bean_red.every(Number.isFinite)`, 'crop_bean_red has farm-care rates');
-  check(t, `Array.isArray(PLANT_ROOT_ANCHORS.crop_bean_red)&&PLANT_ROOT_ANCHORS.crop_bean_red.length===2&&PLANT_ROOT_ANCHORS.crop_bean_red.every(Number.isFinite)`, 'crop_bean_red has a root anchor');
-  for (const id of ['crop_bean_green', 'crop_bean_gold']) {
-    check(t, `!Object.hasOwn(SEEDS,'${id}')&&!Object.hasOwn(SEED_LEVELS,'${id}')`, `${id} is absent from seeds and levels`);
-    check(t, `!Object.hasOwn(FARM_CARE,'${id}')&&!Object.hasOwn(PLANT_ROOT_ANCHORS,'${id}')`, `${id} is absent from care and anchors`);
-    check(t, `!Object.hasOwn(ASSET_DATA,'${id}')`, `${id} is absent from the registry`);
+  for (const id of ['crop_bean_green', 'crop_bean_red', 'crop_bean_gold']) {
+    check(t, `!Object.hasOwn(SEEDS,'${id}')`, `${id} is absent from SEEDS`);
+    check(t, `!Object.hasOwn(ASSET_DATA,'${id}')`, `${id} is absent from ASSET_DATA`);
   }
+  ok(!fs.existsSync('assets/plants/crop_bean_red.png'), 'crop_bean_red.png does not exist');
 }
 {
   const t = boot();
@@ -738,7 +730,7 @@ const NEW_POTS = {
     const match = /^([0-9a-f]{64})\s{2}(.+)$/.exec(line);
     if (match) hashLines.set(match[2], match[1]);
   }
-  for (const key of ['pot_kirin', 'pot_diamond', 'pot_cloud_sea', 'pot_aries', 'crop_bean_red']) {
+  for (const key of ['pot_kirin', 'pot_diamond', 'pot_cloud_sea', 'pot_aries']) {
     const ref = manifest.references.find(r => r.origin === 'ASSET_DATA' && r.key === key);
     ok(ref, `${key} has a manifest entry`);
     equal(t.run(`ASSET_DATA['${key}']`), ref.path, `${key} registry path matches the manifest`);
@@ -747,16 +739,27 @@ const NEW_POTS = {
     equal(digest, ref.sha256, `${key} file SHA-256 matches the manifest`);
     equal(hashLines.get(ref.path), ref.sha256, `${key} SHA-256 ledger matches the manifest`);
   }
+  const imageRefs = manifest.references.filter(r => r.origin === 'ASSET_DATA' && /^image\//.test(r.mime));
+  const registryUrls = t.run(`Object.values(ASSET_DATA).filter(v=>typeof v==='string'&&/\\.(?:png|webp|jpe?g|gif|svg)$/i.test(v))`);
+  equal(manifest.unique_asset_files, 442, 'manifest has 442 unique asset files');
+  equal(manifest.logical_references, 487, 'manifest has 487 logical references');
+  equal(manifest.references.length, 487, 'manifest lists 487 references');
+  equal(manifest.registry_entries, 418, 'manifest has 418 ASSET_DATA entries');
+  equal(t.run('Object.keys(ASSET_DATA).length'), 418, 'ASSET_DATA has 418 entries');
+  equal(manifest.registry_images, 417, 'manifest has 417 registry images');
+  equal(registryUrls.length, 417, 'registry has 417 image entries');
+  equal(new Set(imageRefs.map(r => r.path)).size, 406, 'manifest has 406 unique image URLs');
+  equal(new Set(registryUrls).size, 406, 'registry has 406 unique image URLs');
+  equal(manifest.unique_bytes, 22616937, 'manifest has 22616937 unique bytes');
 }
 {
   const t = boot();
   t.run(`
     STATE.level=200;STATE.expNext=expRequired(200);STATE.gold=12345678;
-    STATE.inventory.pot_kirin=2;STATE.inventory.crop_bean_red=3;
+    STATE.inventory.pot_kirin=2;
     const savedSlot=STATE.floors[1][0];
-    savedSlot.pot='pot_kirin';savedSlot.seed='crop_bean_red';savedSlot.plantedAt=123456789;
+    savedSlot.pot='pot_kirin';savedSlot.seed=null;savedSlot.plantedAt=123456789;
     savedSlot.watered=true;savedSlot.fertBoost=0.25;savedSlot.bug=null;savedSlot.decor=null;
-    recordCropHarvest('crop_bean_red');recordCropHarvest('crop_bean_red');
     writeProgress();
   `);
   const raw = t.storage.get('kvtm_save_v13');
@@ -768,11 +771,8 @@ const NEW_POTS = {
   equal(fresh.run('restoreProgress()'), true, 'fresh context restores the Part B save');
   check(fresh, `STATE.level===200`, 'level survives the round-trip');
   check(fresh, `STATE.floors[1][0].pot==='pot_kirin'&&!!POTS[STATE.floors[1][0].pot]`, 'pot id survives the round-trip');
-  check(fresh, `STATE.floors[1][0].seed==='crop_bean_red'&&!!SEEDS[STATE.floors[1][0].seed]`, 'seed id survives the round-trip');
   equal(fresh.run('STATE.floors[1][0].plantedAt'), 123456789, 'plantedAt survives the round-trip');
   equal(fresh.run('STATE.inventory.pot_kirin'), 2, 'pot inventory survives the round-trip');
-  equal(fresh.run('STATE.inventory.crop_bean_red'), 3, 'seed inventory survives the round-trip');
-  equal(fresh.run('farmBook().harvests.crop_bean_red'), 2, 'farmBook harvest count survives the round-trip');
 }
 
 console.log(`PASS ${assertions} R17b assertions`);

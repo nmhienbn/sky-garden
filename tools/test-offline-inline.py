@@ -11,8 +11,8 @@ with sync_playwright() as w:
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.set_content(inline_document(html), wait_until="load", timeout=20000)
     wait_until_ready(p, 20000)
-    assert p.evaluate("assetKeys.length===418&&assetKeys.every(k=>imageReady(IMAGES[k]))")
-    print("PASS 418/418 images; inline Chromium with simulated storage", flush=True)
+    assert p.evaluate("assetKeys.length===417&&assetKeys.every(k=>imageReady(IMAGES[k]))")
+    print("PASS 417/417 images; inline Chromium with simulated storage", flush=True)
 
     p.evaluate("openProfileModal()")
     assert p.locator("#save-export").count() == 1

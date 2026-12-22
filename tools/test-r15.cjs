@@ -152,11 +152,11 @@ function makeContext(options={}){
 {
   const t=makeContext();
   vm.runInContext(fs.readFileSync('src/core/bootstrap.js','utf8'),t.context,{filename:'core/bootstrap.js'});
-  equal(t.run('assetKeys.length'),418,'registry image keys');
+  equal(t.run('assetKeys.length'),417,'registry image keys');
   const groups=t.run('groupedImageAssets()');
-  equal(groups.length,407,'unique image URL groups');
-  equal(t.run('groupedImageAssets().reduce((n,g)=>n+g.keys.length,0)'),418,'dedupe preserves every logical key');
-  equal(new Set(groups.map(g=>g.url)).size,407,'one group per unique URL');
+  equal(groups.length,406,'unique image URL groups');
+  equal(t.run('groupedImageAssets().reduce((n,g)=>n+g.keys.length,0)'),417,'dedupe preserves every logical key');
+  equal(new Set(groups.map(g=>g.url)).size,406,'one group per unique URL');
   t.run(`STATE.map='ground';STATE.bgTheme='winter';STATE.floorBottom=1;STATE.mushroomFloor=1;STATE.houseStyle='koi_ship'`);
   const ground=t.run('Array.from(criticalAssetKeys())');
   check(ground.includes('bg_winter'),'ground critical includes current background');

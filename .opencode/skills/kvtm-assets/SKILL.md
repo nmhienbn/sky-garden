@@ -5,7 +5,7 @@ description: Zing Me research-pack lookup plus rules for adding pots, plants, ar
 
 # KVTM assets and provenance
 
-The pre-R17b baseline is 438 files / 22,002,872 bytes / 483 manifest references, all immutable. R17b Part B added five approved sprites, so the current expected totals are 443 files / 22,715,885 bytes / 488 references. If an existing asset's hash mismatches, restore the file; never edit its manifest hash.
+The pre-R17b baseline is 438 files / 22,002,872 bytes / 483 manifest references, all immutable. R17b Part B added four approved sprites, so the current expected totals are 442 files / 22,616,937 bytes / 487 references. If an existing asset's hash mismatches, restore the file; never edit its manifest hash.
 
 ## Mandatory Zing Me research-pack lookup
 

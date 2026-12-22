@@ -7,9 +7,9 @@ Chạy `RUN_GAME.bat` và mở http://127.0.0.1:8788/. `dist/KVTM.html` đã bui
 - Arena, expedition và boss rừng dùng chung `combatDamage`/`resolveBattle`/`warriorCombatStats`. Expedition giữ công thức HP boss và chỉnh hằng số tấn công để win rate 500 seed nằm trong 10 điểm phần trăm của code cũ.
 - Arena resolve một lần ngay khi bắt đầu, lưu lượt đấu và phần thưởng cùng nhau, rồi phát lại các turn đã lưu ở nhịp 0.72 giây. Reload giữa animation không roll lại hay trả thưởng lần hai.
 - Cửa sổ trang bị hiển thị tier Xanh/Bạc/Tím/Vàng, chỉ số thật, **Sức mạnh** chiến binh/đội, đổi đồ yếu hơn, gỡ đồ và ghép ngọc chéo ô. Công thức sức mạnh là suy luận/thiết kế remake, không phải công thức VNG được trích dẫn.
-- Part B thêm 4 chậu cửa hàng **Kì Lân, Kim Cương, Biển Mây, Bạch Dương** và cây **Đậu Đỏ**, dùng đúng 5 sprite được duyệt `SHIP` trong `SELECTION.md`. Bốn ứng viên không đạt (`pot_golden_snail`, `pot_aquatic`, `crop_bean_green`, `crop_bean_gold`) không được thêm. Chậu mới không nằm trong chuỗi ép chậu; cây mới có cấp, care, giá, bạn bè và lưu trữ đầy đủ.
-- Tên chậu/cây là `verified-web` từ blog người chơi 2013; hình là `remake-design, AI-generated`, còn giá/chỉ số/cấp/thời gian là thiết kế remake. Nguồn model, giấy phép, seed, hash và các lưu ý nhận diện hình nằm ở `docs/REFERENCE_PROVENANCE.md` §8.
-- Kiểm tra ngày 2026-12-22: 10 suite Node PASS (**859 assertion**, gồm 445 R17b), `verify.py` PASS 443 tệp / 488 tham chiếu, 10 browser fixture PASS gồm gear UI, migration, combat, arena reload và render 5 sprite mới. Chi tiết: `docs/R17B_VALIDATION.md`.
+- Part B thêm 4 chậu cửa hàng **Kì Lân, Kim Cương, Biển Mây, Bạch Dương**, dùng đúng 4 sprite được supervising session duyệt. **Không có cây đậu trong phase này**: `crop_bean_red_13` bị loại vì đọc thành quả cherry; `pot_golden_snail`, `pot_aquatic`, `crop_bean_green` và `crop_bean_gold` cũng không có art được duyệt. Cả 5 mục thiếu được liệt kê trong `docs/R17B_VALIDATION.md`.
+- Tên chậu là `verified-web` từ blog người chơi 2013; hình là `remake-design, AI-generated`, còn giá/chỉ số/cấp là thiết kế remake. Nguồn model, giấy phép, seed, hash và các lưu ý nhận diện hình nằm ở `docs/REFERENCE_PROVENANCE.md` §8.
+- Kiểm tra ngày 2026-12-22: 10 suite Node PASS (**854 assertion**, gồm 440 R17b), `verify.py` PASS 442 tệp / 487 tham chiếu, 10 browser fixture PASS gồm gear UI, migration, combat, arena reload và render 4 sprite chậu mới. Chi tiết: `docs/R17B_VALIDATION.md`.
 
 ---
 

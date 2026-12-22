@@ -86,3 +86,14 @@ The original names below are `verified-web`. Their look, price, bonus and most t
 - One `kvtm-auditor` per part reviews the diff. Confirm its findings in the code before fixing.
 - `docs/R17B_VALIDATION.md` has observed output, both win-rate tables and limitations; README, plan and `AGENTS.md` are updated.
 - Part A and Part B are separate commits on `dev`, pushed as the user asked. Stage files by name. No temp files or secrets.
+
+## Art review addendum (2026-12-22, supervising session)
+
+The supervising session viewed `C:\Users\Hi\kvtm-imagegen\out\selected_sheet.png` and made the final Part B decision:
+
+- Approved for step 4: `pot_kirin_14`, `pot_diamond_9`, `pot_cloud_sea_12`, `pot_aries_7` (hashes in `SELECTION.md`).
+- Rejected: `crop_bean_red_13`, because it reads as cherries. **No bean plants in this phase.**
+- `pot_golden_snail` and `pot_aquatic` also have no approved art.
+- `docs/R17B_VALIDATION.md` lists all five missing items: the three beans plus those two pots.
+- Commit this work order and `tools/generate_ai_art.py` with R17b. Keep `tools/__pycache__/` out of git.
+- If a GitHub push needs the user's sign-in, leave the push pending and continue locally. Never put a token in a file, URL or command.

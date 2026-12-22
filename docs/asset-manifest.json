@@ -1,13 +1,13 @@
 {
   "baseline": "release/KVTM_R7_6_Original.html",
   "baseline_sha256": "614c79bba24fb32beeaff7ea8c54056d38e8315e48aacea84156eccf8f9deecd",
-  "logical_references": 488,
-  "registry_entries": 419,
-  "registry_images": 418,
-  "unique_asset_files": 443,
-  "unique_bytes": 22715885,
+  "logical_references": 487,
+  "registry_entries": 418,
+  "registry_images": 417,
+  "unique_asset_files": 442,
+  "unique_bytes": 22616937,
   "references_by_origin": {
-    "ASSET_DATA": 419,
+    "ASSET_DATA": 418,
     "R7_SRC": 34,
     "CSS": 34,
     "HTML": 1
@@ -5362,17 +5362,6 @@
       "sha256": "8e3d672a15a1bc6b2a442fc9ce103e24a23894503e78fcbabfe30addff53d1bc",
       "width": 320,
       "height": 320,
-      "mode": "RGBA"
-    },
-    {
-      "key": "crop_bean_red",
-      "origin": "ASSET_DATA",
-      "path": "assets/plants/crop_bean_red.png",
-      "mime": "image/png",
-      "bytes": 98948,
-      "sha256": "1b362b781fe8e2f19023ef08f4c5feb759e3ec5d7efc45ff3587801b382fdd32",
-      "width": 264,
-      "height": 304,
       "mode": "RGBA"
     }
   ],

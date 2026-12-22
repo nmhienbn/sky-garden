@@ -22,7 +22,7 @@ with sync_playwright() as w:
         wait_until_ready(p, 20000)
 
         stats = p.evaluate("({keys:assetKeys.length,unique:imageLoadStats.uniqueUrls,dup:imageLoadStats.duplicateKeys,loaded:imageLoadStats.loadedKeys,failed:imageLoadStats.failedKeys,finished:imageLoadStats.finished})")
-        assert stats == {"keys": 418, "unique": 407, "dup": 11, "loaded": 418, "failed": 0, "finished": True}, stats
+        assert stats == {"keys": 417, "unique": 406, "dup": 11, "loaded": 417, "failed": 0, "finished": True}, stats
         assert p.evaluate("assetKeys.every(k=>imageReady(IMAGES[k]))")
 
         high = p.evaluate("""()=>{
