@@ -439,6 +439,14 @@ try:
         assert p.evaluate("typeof window.__kvtmAllyXss") == "undefined"
         assert dialogs == [], dialogs
         print("PASS schema-2 item and ally name markup stays inert in gear modal", flush=True)
+        p.evaluate("closeModal();document.getElementById('btn-chest-formation').click()")
+        p.wait_for_timeout(300)
+        assert "Đội Hình Chiến Binh" in p.locator("#modal-box").inner_text()
+        assert p.locator("#modal-box [data-form-eq]").count() == 5
+        assert p.locator("#kvtm-xss-ally-marker").count() == 0
+        assert p.evaluate("typeof window.__kvtmAllyXss") == "undefined"
+        assert dialogs == [], dialogs
+        print("PASS ally name markup stays inert in formation modal", flush=True)
 
         assert not errors, errors
         print("PASS no page errors", flush=True)
