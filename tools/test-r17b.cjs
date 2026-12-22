@@ -2,12 +2,13 @@
 // Written from docs/WORK_ORDER_R17B.md, not from implementation details.
 const fs = require('fs');
 const vm = require('vm');
+const crypto = require('crypto');
 const assert = require('node:assert/strict');
 const { TextDecoder } = require('node:util');
 
 let assertions = 0;
 const SCRIPTS = [
-  'data/catalogs', 'core/state', 'gameplay/mushroom-machines',
+  'assets/registry', 'data/catalogs', 'core/state', 'gameplay/mushroom-machines',
   'gameplay/garden-init', 'gameplay/garden-actions', 'gameplay/gear',
   'gameplay/combat', 'ui/hud-dock', 'ui/upgrade-and-activities',
   'core/progression', 'core/cloud-progression', 'gameplay/farming',
@@ -669,6 +670,109 @@ for (const version of [8, 9, 10, 11, 12, 13]) {
   envelope.payload.state.battle.bag[0].name = `<img id="kvtm-xss-marker" src=x onerror="window.__xss=1">`;
   ok(validIn(t, envelope), 'schema-2 save accepts inert-looking item name text');
   check(t, `EXPEDITION_STAGES.find(s=>s.id===304).bossSprite==='war_cucumber'`, 'stage 304 uses the registered cucumber sprite');
+}
+
+// --- R17b Part B: approved shop pots, red bean, and their save/asset contracts. ---
+const NEW_POTS = {
+  pot_kirin: ['Chậu Kì Lân', 145],
+  pot_diamond: ['Chậu Kim Cương', 150],
+  pot_cloud_sea: ['Chậu Biển Mây', 155],
+  pot_aries: ['Chậu Bạch Dương', 160]
+};
+{
+  const t = boot();
+  for (const [id, [name, level]] of Object.entries(NEW_POTS)) {
+    check(t, `Object.hasOwn(POTS,'${id}')`, `${id} exists in POTS`);
+    equal(t.run(`POTS.${id}.name`), name, `${id} name`);
+    equal(t.run(`POTS.${id}.sprite`), id, `${id} uses its own sprite key`);
+    check(t, `Object.hasOwn(ASSET_DATA,POTS.${id}.sprite)&&typeof ASSET_DATA[POTS.${id}.sprite]==='string'`, `${id} sprite is registered`);
+    equal(t.run(`POTS.${id}.requiredLevel`), level, `${id} requiredLevel`);
+    equal(t.run(`potRequired('${id}')`), level, `${id} potRequired`);
+    check(t, `POT_UPGRADE_CHAIN.indexOf('${id}')===-1`, `${id} is not in the upgrade chain`);
+  }
+  for (const id of ['pot_golden_snail', 'pot_aquatic']) {
+    check(t, `!Object.hasOwn(POTS,'${id}')`, `${id} is absent from POTS`);
+    check(t, `POT_UPGRADE_CHAIN.indexOf('${id}')===-1`, `${id} is absent from the upgrade chain`);
+    check(t, `!Object.hasOwn(ASSET_DATA,'${id}')`, `${id} is absent from the registry`);
+  }
+}
+{
+  const t = boot();
+  check(t, `Object.hasOwn(SEEDS,'crop_bean_red')`, 'crop_bean_red exists in SEEDS');
+  equal(t.run('SEEDS.crop_bean_red.name'), 'Đậu Đỏ', 'crop_bean_red name');
+  equal(t.run('SEEDS.crop_bean_red.isVeg'), true, 'crop_bean_red is a vegetable');
+  equal(t.run('SEEDS.crop_bean_red.sprite'), 'crop_bean_red', 'crop_bean_red sprite key');
+  check(t, `Object.hasOwn(ASSET_DATA,SEEDS.crop_bean_red.sprite)&&typeof ASSET_DATA[SEEDS.crop_bean_red.sprite]==='string'`, 'crop_bean_red sprite is registered');
+  equal(t.run('SEED_LEVELS.crop_bean_red'), 26, 'crop_bean_red unlock level');
+  check(t, `Array.isArray(FARM_CARE.crop_bean_red)&&FARM_CARE.crop_bean_red.length===2&&FARM_CARE.crop_bean_red.every(Number.isFinite)`, 'crop_bean_red has farm-care rates');
+  check(t, `Array.isArray(PLANT_ROOT_ANCHORS.crop_bean_red)&&PLANT_ROOT_ANCHORS.crop_bean_red.length===2&&PLANT_ROOT_ANCHORS.crop_bean_red.every(Number.isFinite)`, 'crop_bean_red has a root anchor');
+  for (const id of ['crop_bean_green', 'crop_bean_gold']) {
+    check(t, `!Object.hasOwn(SEEDS,'${id}')&&!Object.hasOwn(SEED_LEVELS,'${id}')`, `${id} is absent from seeds and levels`);
+    check(t, `!Object.hasOwn(FARM_CARE,'${id}')&&!Object.hasOwn(PLANT_ROOT_ANCHORS,'${id}')`, `${id} is absent from care and anchors`);
+    check(t, `!Object.hasOwn(ASSET_DATA,'${id}')`, `${id} is absent from the registry`);
+  }
+}
+{
+  const t = boot();
+  t.run('STATE.level=200;STATE.gold=99999999;STATE.clover=9999;STATE.visitingFriend=null;STATE.personalSkills.rateLv=0;');
+  for (const id of Object.keys(NEW_POTS)) {
+    const quote = plain(t.run(`(()=>{const s=STATE.floors[1][0];s.pot='${id}';s.seed=null;s.plantedAt=0;return potUpgradeQuote(s);})()`));
+    equal(quote.ok, false, `${id} cannot be upgraded`);
+    equal(quote.reason, 'Chậu cửa hàng không thể nâng cấp.', `${id} shop-pot refusal`);
+  }
+  ok(t.run(`(()=>{try{potUpgradeQuote(null);return true;}catch(_){return false;}})()`), 'potUpgradeQuote(null) does not throw');
+  equal(t.run('potUpgradeQuote(null).reason'), 'Chọn chậu trong vườn nhà.', 'null quote reason');
+
+  check(t, `POT_UPGRADE_CHAIN[POT_UPGRADE_CHAIN.length-1]==='pot_artemis_classic'`, 'pot_artemis_classic is the last chain pot');
+  const maxQuote = plain(t.run(`(()=>{const s=STATE.floors[1][1];s.pot='pot_artemis_classic';s.seed=null;s.plantedAt=0;return potUpgradeQuote(s);})()`));
+  equal(maxQuote.reason, 'Đã đạt cấp tối đa.', 'last chain pot keeps max-level refusal');
+
+  const midQuote = plain(t.run(`(()=>{const s=STATE.floors[1][2];s.pot='pot_gold';s.seed=null;s.plantedAt=0;return potUpgradeQuote(s);})()`));
+  equal(midQuote, { ok: true, reason: '', nextId: 'pot_frost', gold: 54000, clover: 280, rate: 78 }, 'mid-chain quote is unchanged');
+}
+{
+  const t = boot();
+  const manifest = JSON.parse(fs.readFileSync('docs/asset-manifest.json', 'utf8'));
+  const hashLines = new Map();
+  for (const line of fs.readFileSync('docs/asset-sha256.txt', 'utf8').split(/\r?\n/)) {
+    const match = /^([0-9a-f]{64})\s{2}(.+)$/.exec(line);
+    if (match) hashLines.set(match[2], match[1]);
+  }
+  for (const key of ['pot_kirin', 'pot_diamond', 'pot_cloud_sea', 'pot_aries', 'crop_bean_red']) {
+    const ref = manifest.references.find(r => r.origin === 'ASSET_DATA' && r.key === key);
+    ok(ref, `${key} has a manifest entry`);
+    equal(t.run(`ASSET_DATA['${key}']`), ref.path, `${key} registry path matches the manifest`);
+    ok(fs.existsSync(ref.path), `${key} asset file exists`);
+    const digest = crypto.createHash('sha256').update(fs.readFileSync(ref.path)).digest('hex');
+    equal(digest, ref.sha256, `${key} file SHA-256 matches the manifest`);
+    equal(hashLines.get(ref.path), ref.sha256, `${key} SHA-256 ledger matches the manifest`);
+  }
+}
+{
+  const t = boot();
+  t.run(`
+    STATE.level=200;STATE.expNext=expRequired(200);STATE.gold=12345678;
+    STATE.inventory.pot_kirin=2;STATE.inventory.crop_bean_red=3;
+    const savedSlot=STATE.floors[1][0];
+    savedSlot.pot='pot_kirin';savedSlot.seed='crop_bean_red';savedSlot.plantedAt=123456789;
+    savedSlot.watered=true;savedSlot.fertBoost=0.25;savedSlot.bug=null;savedSlot.decor=null;
+    recordCropHarvest('crop_bean_red');recordCropHarvest('crop_bean_red');
+    writeProgress();
+  `);
+  const raw = t.storage.get('kvtm_save_v13');
+  ok(typeof raw === 'string' && raw.length > 0, 'Part B state was written');
+  const envelope = JSON.parse(raw);
+  const fresh = makeContext({ storage: t.storage });
+  fresh.run('initGardens();initCareer();');
+  ok(validIn(fresh, envelope), 'fresh context accepts the Part B save');
+  equal(fresh.run('restoreProgress()'), true, 'fresh context restores the Part B save');
+  check(fresh, `STATE.level===200`, 'level survives the round-trip');
+  check(fresh, `STATE.floors[1][0].pot==='pot_kirin'&&!!POTS[STATE.floors[1][0].pot]`, 'pot id survives the round-trip');
+  check(fresh, `STATE.floors[1][0].seed==='crop_bean_red'&&!!SEEDS[STATE.floors[1][0].seed]`, 'seed id survives the round-trip');
+  equal(fresh.run('STATE.floors[1][0].plantedAt'), 123456789, 'plantedAt survives the round-trip');
+  equal(fresh.run('STATE.inventory.pot_kirin'), 2, 'pot inventory survives the round-trip');
+  equal(fresh.run('STATE.inventory.crop_bean_red'), 3, 'seed inventory survives the round-trip');
+  equal(fresh.run('farmBook().harvests.crop_bean_red'), 2, 'farmBook harvest count survives the round-trip');
 }
 
 console.log(`PASS ${assertions} R17b assertions`);

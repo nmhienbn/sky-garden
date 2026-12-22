@@ -178,7 +178,7 @@ Remaining R18 scope is the broader expansion (more content, events, NPCs/story a
 4. Expedition boss HP formula and rewards are unchanged; only the boss attack constant was tuned (`0.0225*stage.hp + 80*match`) so all 24 fixture scenarios stay within 2.4 percentage points of the old 500-seed rates (career sensitivity also matches).
 5. Gear UI shows Xanh/Bạc/Tím/Vàng tiers, derived stats, warrior/team power, weaker swaps, unequip and a four-slot gem picker. Node/browser coverage includes migration, refusal atomicity, seeded resolver determinism, arena reload, XSS-inert imported item names and exact overkill playback. Independent audit findings were confirmed and fixed before commit.
 
-**Part B (separate commit):** integrate only approved sprites from `C:\Users\Hi\kvtm-imagegen\out` per `docs/WORK_ORDER_R17B.md`; do not generate candidates in this repo.
+**Part B implemented and validated (separate commit):** integrated only the five `SELECTION.md` SHIP sprites: `pot_kirin`, `pot_diamond`, `pot_cloud_sea`, `pot_aries`, `crop_bean_red`. They are shop pots (not upgrade-chain steps) and one vegetable crop with level/care/anchor/friend/save integration. `pot_golden_snail`, `pot_aquatic`, `crop_bean_green` and `crop_bean_gold` had no approved candidate and were not added. All five files are additive, registered and provenance-recorded; no existing asset changed.
 
 ### R18 — Content expansion: crops, pots, events, NPCs, story
 

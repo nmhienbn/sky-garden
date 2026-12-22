@@ -1,14 +1,15 @@
-# KVTM R17b — Trang bị & mô hình chiến đấu
+# KVTM R17b — Trang bị, chiến đấu & sprite mới
 
-Chạy `RUN_GAME.bat` và mở http://127.0.0.1:8788/. `dist/KVTM.html` đã build lại với R17b Part A. Không đổi khóa lưu hay envelope v13.
+Chạy `RUN_GAME.bat` và mở http://127.0.0.1:8788/. `dist/KVTM.html` đã build lại với R17b Part A + Part B. Không đổi khóa lưu hay envelope v13.
 
 - Trang bị nay là item `{id, slot, name, sprite, stars}` trên 7 ô: Nón, Áo, Vũ khí và 4 ô Trang Sức/Ngọc. Chỉ số HP/ATK suy ra từ ô và số sao; bỏ các số `hp/atk/rage` lưu rời. ID lấy từ `battle.nextGearId`, không dùng `Date.now()`.
 - Save cũ không có `gearSchema` vẫn load và được migrate sang `battle.gearSchema=2`; ID mới không trùng, túi tối đa 16 món, dữ liệu hỏng/trùng bị từ chối. Bản lưu cũ được giữ qua `_backup` trước khi ghi dạng mới.
 - Arena, expedition và boss rừng dùng chung `combatDamage`/`resolveBattle`/`warriorCombatStats`. Expedition giữ công thức HP boss và chỉnh hằng số tấn công để win rate 500 seed nằm trong 10 điểm phần trăm của code cũ.
 - Arena resolve một lần ngay khi bắt đầu, lưu lượt đấu và phần thưởng cùng nhau, rồi phát lại các turn đã lưu ở nhịp 0.72 giây. Reload giữa animation không roll lại hay trả thưởng lần hai.
 - Cửa sổ trang bị hiển thị tier Xanh/Bạc/Tím/Vàng, chỉ số thật, **Sức mạnh** chiến binh/đội, đổi đồ yếu hơn, gỡ đồ và ghép ngọc chéo ô. Công thức sức mạnh là suy luận/thiết kế remake, không phải công thức VNG được trích dẫn.
-- Kiểm tra ngày 2026-12-22: 10 suite Node PASS (**763 assertion**), `verify.py` PASS 438 tệp / 483 tham chiếu, 10 browser fixture PASS gồm gear UI, migration, combat và arena reload. Chi tiết: `docs/R17B_VALIDATION.md`.
-- Part B (chậu/đậu mới và sprite được duyệt) sẽ là commit riêng sau khi kiểm tra `C:\Users\Hi\kvtm-imagegen\out\SELECTION.md`.
+- Part B thêm 4 chậu cửa hàng **Kì Lân, Kim Cương, Biển Mây, Bạch Dương** và cây **Đậu Đỏ**, dùng đúng 5 sprite được duyệt `SHIP` trong `SELECTION.md`. Bốn ứng viên không đạt (`pot_golden_snail`, `pot_aquatic`, `crop_bean_green`, `crop_bean_gold`) không được thêm. Chậu mới không nằm trong chuỗi ép chậu; cây mới có cấp, care, giá, bạn bè và lưu trữ đầy đủ.
+- Tên chậu/cây là `verified-web` từ blog người chơi 2013; hình là `remake-design, AI-generated`, còn giá/chỉ số/cấp/thời gian là thiết kế remake. Nguồn model, giấy phép, seed, hash và các lưu ý nhận diện hình nằm ở `docs/REFERENCE_PROVENANCE.md` §8.
+- Kiểm tra ngày 2026-12-22: 10 suite Node PASS (**859 assertion**, gồm 445 R17b), `verify.py` PASS 443 tệp / 488 tham chiếu, 10 browser fixture PASS gồm gear UI, migration, combat, arena reload và render 5 sprite mới. Chi tiết: `docs/R17B_VALIDATION.md`.
 
 ---
 

@@ -20,6 +20,8 @@ from browser_test_env import (
 html = (ROOT / "dist/KVTM.html").read_text(encoding="utf-8")
 for marker in ("gearStats", "resolveBattle", "simulateExpeditionBattle", "data-unequip-slot"):
     assert marker in html, f"dist/KVTM.html predates R17b ({marker}): run tools/build.py"
+for marker in ("pot_kirin", "pot_diamond", "pot_cloud_sea", "pot_aries", "crop_bean_red"):
+    assert marker in html, f"dist/KVTM.html predates R17b Part B ({marker}): run tools/build.py"
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -311,6 +313,107 @@ try:
         final_saved = p.evaluate("JSON.parse(localStorage.getItem(SAVE_KEY)).payload.state")
         assert final_saved["gold"] == mid["gold"] and final_saved["daily"]["arenaAttempts"] == 1, final_saved
         print("PASS arena resolves once, saves attempt+reward, reload pays once", flush=True)
+
+        # --- Part B: registry, shop cards, gameplay sprites and non-chain pot UI. ---
+        p.evaluate("""()=>{closeModal();
+          STATE.level=200;STATE.gold=20000000;STATE.clover=10000;STATE.xu=10000;
+          STATE.visitingFriend=null;STATE.map='clouds';STATE.floorBottom=1;
+          if(STATE.cloudProgress)STATE.cloudProgress.highest=Math.max(STATE.cloudProgress.highest||1,2);
+          updateHUD();renderDock();
+        }""")
+        assert p.evaluate("assetKeys.length===418&&assetKeys.every(k=>imageReady(IMAGES[k]))")
+        part_b_keys = ["pot_kirin", "pot_diamond", "pot_cloud_sea", "pot_aries", "crop_bean_red"]
+        assert p.evaluate("""keys=>keys.every(k=>assetKeys.includes(k)&&imageReady(IMAGES[k]))""", part_b_keys)
+        print("PASS all 418 registry images decode, including five Part B sprites", flush=True)
+
+        def shop_cards(category, wanted):
+            found = {}
+            for page in range(8):
+                p.evaluate("([cat,pageNo])=>openShopModal(cat,pageNo)", [category, page])
+                for item_id in wanted:
+                    if item_id in found:
+                        continue
+                    card = p.locator(f'[data-buy-id="{item_id}"]')
+                    if card.count():
+                        assert card.count() == 1, (item_id, card.count())
+                        assert card.locator("img.sun-item-pic").evaluate(
+                            "(el)=>el.complete&&el.naturalWidth>0"
+                        ), item_id
+                        found[item_id] = card.inner_text()
+                if len(found) == len(wanted):
+                    break
+            assert set(found) == set(wanted), (category, found)
+            return found
+
+        pot_cards = shop_cards("pots", part_b_keys[:4])
+        for pot_id, name in [
+            ("pot_kirin", "Chậu Kì Lân"),
+            ("pot_diamond", "Chậu Kim Cương"),
+            ("pot_cloud_sea", "Chậu Biển Mây"),
+            ("pot_aries", "Chậu Bạch Dương"),
+        ]:
+            assert name in pot_cards[pot_id], (pot_id, pot_cards[pot_id])
+        bean_cards = shop_cards("seeds", ["crop_bean_red"])
+        assert "Đậu Đỏ" in bean_cards["crop_bean_red"], bean_cards
+        print("PASS shop pages contain all four new pots and crop_bean_red", flush=True)
+
+        rendered = p.evaluate("""keys=>{
+          closeModal();
+          STATE.level=200;STATE.gold=20000000;STATE.visitingFriend=null;
+          STATE.map='clouds';STATE.floorBottom=1;
+          STATE.battle.active=false;STATE.forestBoss.active=false;
+          if(STATE.cloudProgress)STATE.cloudProgress.highest=Math.max(STATE.cloudProgress.highest||1,2);
+          for(let i=0;i<4;i++){
+            const s=STATE.floors[1][i];
+            s.pot=keys[i];s.seed='crop_bean_red';s.plantedAt=0;s.watered=true;
+            s.fertBoost=1;s.bug=null;s.decor=null;
+            s.growthEpoch=undefined;s.growthAt=undefined;s.growthRate=undefined;s.growthBase=undefined;
+          }
+          updateHUD();renderDock();
+          const drawn=new Set(),proto=CanvasRenderingContext2D.prototype,original=proto.drawImage;
+          proto.drawImage=function(img,...args){
+            for(const key of keys)if(img===IMAGES[key])drawn.add(key);
+            return original.call(this,img,...args);
+          };
+          try{
+            for(let i=0;i<4;i++)drawAnimatedPot(keys[i],100+i*70,220,52,50,0,i);
+            drawRootedPlant('crop_bean_red','pot_kirin',100,220,52,50,100,170,58,64,0,0,.56,.105);
+          }finally{
+            proto.drawImage=original;
+          }
+          return {
+            drawn:[...drawn],
+            missing:keys.filter(k=>!drawn.has(k)),
+            sizes:Object.fromEntries(keys.map(k=>[k,{
+              complete:!!IMAGES[k]?.complete,
+              width:IMAGES[k]?.naturalWidth||0,
+              height:IMAGES[k]?.naturalHeight||0
+            }]))
+          };
+        }""", part_b_keys)
+        assert rendered["missing"] == [], rendered
+        assert set(rendered["drawn"]) == set(part_b_keys), rendered
+        assert all(v["complete"] and v["width"] > 0 and v["height"] > 0 for v in rendered["sizes"].values()), rendered
+        print("PASS cloud renderer draws all four new pots and crop_bean_red", flush=True)
+
+        p.evaluate("""()=>{
+          closeModal();STATE.level=200;STATE.gold=20000000;STATE.visitingFriend=null;
+          const s=STATE.floors[1][0];
+          s.pot='pot_kirin';s.seed='crop_bean_red';s.plantedAt=0;s.watered=true;
+          s.fertBoost=1;s.bug=null;
+          openUpgradePotModal(s,1,0);
+        }""")
+        upgrade_text = p.locator("#modal-box").inner_text()
+        assert "Chậu cửa hàng không thể nâng cấp." in upgrade_text, upgrade_text
+        assert "đã đạt cấp tối đa" not in upgrade_text, upgrade_text
+
+        p.evaluate("openCropInfoModal(STATE.floors[1][0])")
+        crop_text = p.locator("#modal-box").inner_text()
+        assert "Đậu Đỏ" in crop_text and "Chậu Kì Lân" in crop_text, crop_text
+        assert p.locator("#farm-pot").count() == 0
+        for selector in ("#farm-water", "#farm-fert", "#farm-harvest"):
+            assert p.locator(selector).count() == 1, selector
+        print("PASS non-chain pot refusal and crop-info care buttons", flush=True)
 
         # --- Schema-2 item and ally names are data, never executable modal markup. ---
         evil_name = """Pwn\"><img id="kvtm-xss-marker" src=x onerror="window.__kvtmXss=1;alert('KVTM_XSS')">"""

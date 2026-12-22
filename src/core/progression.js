@@ -31,7 +31,7 @@ function warriorCombatStats(w){
   }
   return {baseHp,baseAtk,hp:baseHp+bonusHp,atk:baseAtk+bonusAtk};
 }
-const SEED_LEVELS={flw_purple:1,flw_pink:1,flw_snow:5,flw_marigold:6,flw_rose:8,flw_sunflower:12,flw_radish:11,flw_red:19,flw_flame:24,crop_onion:15,crop_tomato:18,crop_cucumber:22,crop_monster:8,flw_jelly:10,flw_coral:14};
+const SEED_LEVELS={flw_purple:1,flw_pink:1,flw_snow:5,flw_marigold:6,flw_rose:8,flw_sunflower:12,flw_radish:11,flw_red:19,flw_flame:24,crop_onion:15,crop_tomato:18,crop_cucumber:22,crop_monster:8,flw_jelly:10,flw_coral:14,crop_bean_red:26};
 function canUseSeed(id){return STATE.level>=(SEED_LEVELS[id]||1);}
 function initCareer() {
  Object.assign(STATE,{level:1,exp:0,expNext:expRequired(1),gold:6000,clover:0,xu:0,arenaScore:0,netEnergy:30,twilightSec:0,kingdomBoostActive:false,fireflyCount:0,fireflyEggSec:60,questRound:1,ores:{copper:0,silver:0,gold:0}});
@@ -100,7 +100,7 @@ function maxMushroomFloor(){return MUSH_FLOOR_LEVELS.reduce((m,l,i)=>STATE.level
 function canEnterMushroomFloor(f){if(!Number.isInteger(f)||f<1||f>4)return false;if(STATE.level<MUSH_FLOOR_LEVELS[f]){showToast(`Khu ${f} mở ở cấp ${MUSH_FLOOR_LEVELS[f]}.`);return false;}return true;}
 
 // R11 — remake balance, not verified historical rates. Existing owned goods are never confiscated.
-function potRequired(id){const i=POT_UPGRADE_CHAIN.indexOf(id);return i<=0?1: i<=4?[1,5,10,15,20][i]:25+(i-5)*5;}
+function potRequired(id){const explicit=POTS[id]?.requiredLevel;if(Number.isSafeInteger(explicit)&&explicit>=1)return explicit;const i=POT_UPGRADE_CHAIN.indexOf(id);return i<=0?1: i<=4?[1,5,10,15,20][i]:25+(i-5)*5;}
 function itemRequired(id){return SEEDS[id]?SEED_LEVELS[id]||1:POTS[id]?potRequired(id):1;}
 function canBuyGardenItem(id){return !STATE.visitingFriend&&STATE.level>=itemRequired(id);}
 function updateSlotRate(slot){if(slot.seed)getGrowthProgress(slot);}

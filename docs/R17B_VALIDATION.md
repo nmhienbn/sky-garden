@@ -141,3 +141,38 @@ A second read of the fixes found two smaller hardening items, also fixed: the al
 - The old expedition model used aggregate team HP and one boss attack per round; the new resolver tracks individual warriors. Rates are a balance check, not recovered VNG behaviour.
 - Real Google sign-in and weak-physical-PC frame rate remain unverified.
 - No evolution, sixth warrior, map pieces, new bosses or new art are included in Part A.
+
+## Part B — approved new pots and bean
+
+Part B is a separate commit. Only the five `SELECTION.md` decisions marked `SHIP` were integrated. `pot_golden_snail`, `pot_aquatic`, `crop_bean_green` and `crop_bean_gold` had no approved candidate and are absent. Names are `verified-web` from the 2013 player blog. Art is `remake-design, AI-generated`; prices, bonuses, levels, care and the red-bean timing are `remake-design`.
+
+| ID | Name | Role / acquisition | Remake-design values | Sprite / anchor |
+| --- | --- | --- | --- | --- |
+| `pot_kirin` | Chậu Kì Lân | Shop pot, not in `POT_UPGRADE_CHAIN` | Level 145; 1,750,000 gold or 245 Xu; +100% gold / +98% EXP | `pot_kirin`; soil `[0.51,0.42]` |
+| `pot_diamond` | Chậu Kim Cương | Shop pot, not in `POT_UPGRADE_CHAIN` | Level 150; 1,900,000 gold or 265 Xu; +102% gold / +100% EXP | `pot_diamond`; soil `[0.485,0.405]` |
+| `pot_cloud_sea` | Chậu Biển Mây | Shop pot, not in `POT_UPGRADE_CHAIN` | Level 155; 2,050,000 gold or 285 Xu; +104% gold / +102% EXP | `pot_cloud_sea`; soil `[0.505,0.415]` |
+| `pot_aries` | Chậu Bạch Dương | Shop pot, not in `POT_UPGRADE_CHAIN` | Level 160; 2,200,000 gold or 305 Xu; +106% gold / +104% EXP | `pot_aries`; soil `[0.51,0.415]` |
+| `crop_bean_red` | Đậu Đỏ | Vegetable seed, shop and friend gardens | Level 26; 21,600 s; 36,000 gold / 900 EXP; 12,000 gold or 220 clover or 8 Xu; care `0.62/0.78` | `crop_bean_red`; root `[0.5,0.98]` |
+
+Integration notes:
+
+- `potRequired()` honors an optional `requiredLevel` for shop pots, so they do not become level-1 high-tier items. `potUpgradeQuote()`, the upgrade modal, cauldron auto-target and crop-info action all distinguish a non-chain shop pot from a max-tier chain pot. The generic three-of-a-kind set bonus applies because their required levels are at least 35; the crop-info note shows the extra +5% Vàng & EXP.
+- The crop is present in `SEEDS`, `SEED_LEVELS`, `FARM_CARE`, `PLANT_ROOT_ANCHORS` and the friend seed pool. Shop, planting, growth, harvest, farm book, Demo and save validation are generic. No new save field or migration is needed.
+- Farm-book spacing was tightened from 5 px to 2 px so a full five-row page remains visible with the larger catalog; the existing R17 browser fit assertion still passes.
+- The five new assets are registered in `ASSET_DATA`, `docs/asset-manifest.json` and `docs/asset-sha256.txt`. Current totals are 443 files / 22,715,885 bytes / 488 references / 419 registry entries / 418 registry images / 407 unique image URLs. Full provenance and visual caveats are in `docs/REFERENCE_PROVENANCE.md` §8.
+
+### Part B verification
+
+Commands were run on 2026-12-22 after the content integration and after `python tools/build.py` rebuilt `dist/KVTM.html`.
+
+- Syntax: `checked 28, failed 0`; `node --check tools/test-r17b.cjs` passed.
+- Node: cloud 73, offline 33, R11 27, R12 31, R13 31, R14 76, R15 72, R16 45, R17 26, R17b **445**. Total **859 assertions**, all PASS.
+- `python -X utf8 tools/verify.py`: `PASS: 443 files, 488 references, original SHA-256 verified (working-tree CRLF normalized to LF for comparison; bytes unchanged)`.
+- All ten browser fixtures exited 0. The new R17b checks observed: 418/418 registry images decode; shop pages contain all four new pots and `crop_bean_red`; the cloud renderer draws all five new sprites; non-chain pot refusal and crop-info care buttons work; schema-2 item and ally names stay inert; arena reload pays once.
+- R17 farm-book seed/pot pages, visible actions and modal-class lifecycle still pass after the spacing adjustment.
+- R15 headless cadence in this run: `{'frames': 89, 'averageMs': 16.854, 'p95Ms': 16.8}`. This is headless Chromium cadence, not a physical-GPU benchmark.
+- Actual gameplay and farm-book screenshots were written to `C:\Users\Hi\AppData\Local\Temp\kvtm-browser-shots\KVTM_R17B_PartB_Gameplay.png` and `KVTM_R17B_PartB_FarmBook.png`. Visual researchers observed no broken/white-box images, five potted plants rooted at the soil line, and complete farm-book controls. Page 7/7 showed Kim Cương, Biển Mây and Bạch Dương; the R17 page-6/7 screenshot showed Chậu Kì Lân as the fifth card with a full-colour icon and no clipping. At roughly 50 px in gameplay, the two blue-white pots are hard to order by eye, and the red crop still reads as cherry/berry-like.
+
+Part B independent review: `kvtm-auditor` confirmed no critical/high bug. It noted that the cauldron entry with only shop pots opened the forge without explanation; that path now shows `Chậu cửa hàng không thể nâng cấp.` before opening the forge. It also noted that the generic three-of-a-kind set bonus applies to the new high-level shop pots; this is now documented above. The purchase gate was checked in code: `gardenPurchaseQuote()` calls `canBuyGardenItem()`, which uses `itemRequired()`/`potRequired()` and therefore the new `requiredLevel` values.
+
+Part B limitations: the red-bean sprite reads more like cherries/berries than pods at small size; `pot_kirin` is dragon/lion-like rather than an unambiguous qilin. They were integrated because the external selection marked them `SHIP`, and the caveats are recorded rather than hidden. Real Google sign-in and weak-physical-PC frame rate remain unverified.

@@ -12,9 +12,14 @@ function openUpgradePotModal(targetSlot = null, targetFloor = null, targetIdx = 
   if (!targetSlot) {
     const f = STATE.map === "clouds" ? STATE.floorBottom : 1;
     const arr = STATE.floors[f] || [];
-    const idx = arr.findIndex(s => s.pot && POT_UPGRADE_CHAIN.indexOf(s.pot) < POT_UPGRADE_CHAIN.length - 1);
+    const chainIdxOf = s => s.pot ? POT_UPGRADE_CHAIN.indexOf(s.pot) : -1;
+    const idx = arr.findIndex(s => chainIdxOf(s) >= 0 && chainIdxOf(s) < POT_UPGRADE_CHAIN.length - 1);
     if (idx >= 0) { targetSlot = arr[idx]; targetFloor = f; targetIdx = idx; }
-    else if (arr[0] && arr[0].pot) { targetSlot = arr[0]; targetFloor = f; targetIdx = 0; }
+    else {
+      const fallbackIdx = arr.findIndex(s => chainIdxOf(s) >= 0);
+      if (fallbackIdx >= 0) { targetSlot = arr[fallbackIdx]; targetFloor = f; targetIdx = fallbackIdx; }
+      else if (arr.some(s => s.pot)) { showToast("Chậu cửa hàng không thể nâng cấp."); openPotForgeModal(); return; }
+    }
   }
   if(!ownedPlot(targetSlot)||!targetSlot.pot){openPotForgeModal();return;}
   const curId = targetSlot.pot;
@@ -34,7 +39,13 @@ function openUpgradePotModal(targetSlot = null, targetFloor = null, targetIdx = 
         <button type="button" class="kvtm-btn blue" id="btn-switch-unlock20" style="font-size:12px;padding:5px 14px;">${maxCloudFloor()===20?"Ngũ Sắc":"Mở Tầng Mây"}</button>
         <button class="kvtm-btn gold" id="btn-pot-forge">Đúc chậu</button>
       </div>
-      ${!nextPot ? `
+      ${curIdx < 0 ? `
+        <div style="padding:18px;background:rgba(0,0,0,0.22);border-radius:12px;">
+          <img src="${ASSET_DATA[curPot.sprite]}" style="width:74px;height:74px;object-fit:contain;" />
+          <div style="font-weight:800;color:#ffe96b;font-size:15px;margin-top:6px;">${curPot.name}</div>
+          <div style="font-size:12px;opacity:.9;margin-top:4px;">Chậu cửa hàng không thể nâng cấp.</div>
+        </div>
+      ` : !nextPot ? `
         <div style="padding:18px;background:rgba(0,0,0,0.22);border-radius:12px;">
           <img src="${ASSET_DATA[curPot.sprite]}" style="width:74px;height:74px;object-fit:contain;" />
           <div style="font-weight:800;color:#ffe96b;font-size:15px;margin-top:6px;">${curPot.name} đã đạt cấp tối đa!</div>
@@ -1231,10 +1242,10 @@ function openGardenLogModal(page=0){
 
 // R13 — compact classic panels, using existing skin and sprite registry.
 function openCropInfoModal(slot){
- const area=ownedPlot(slot);if(!area||!slot.pot)return;const sd=SEEDS[slot.seed],pot=POTS[slot.pot],care=sd?cropCare(sd.id):null,p=sd?getGrowthProgress(slot):0;
+ const area=ownedPlot(slot);if(!area||!slot.pot)return;const sd=SEEDS[slot.seed],pot=POTS[slot.pot],care=sd?cropCare(sd.id):null,p=sd?getGrowthProgress(slot):0,canUpgradePot=POT_UPGRADE_CHAIN.indexOf(slot.pot)>=0;
  const info=sd?`<div>${p>=1?'Đã trưởng thành':durationText((1-p)*getEffectiveGrowSec(slot))+' còn lại'} · ${Math.floor(p*100)}%</div><div class="farm-progress"><i style="width:${p*100}%"></i></div><div> Nước: <b>${slot.watered?'Đã tưới':'Cần tưới'}</b> · Sâu: <b>${slot.bug?'Có':'Không'}</b><br>Phân bón: ${slot.fertilized?'Đã dùng':'Chưa dùng'}<br>Thiếu nước: tốc độ ${Math.round(care.dry*100)}% · Có sâu: ${Math.round(care.pest*100)}%<br>Thu hoạch cơ bản: ${fmt(sd.gold)} Vàng · ${fmt(sd.exp)} EXP</div>`:'<div>Chậu trống — chọn hạt giống để gieo.</div>';
- showModal(`<div class="kvtm-modal-header">Thông tin chậu cây</div><div class="farm-info"><div class="farm-art"><img src="${ASSET_DATA[pot.sprite]}">${sd?`<img src="${ASSET_DATA[sd.sprite]}">`:''}</div><div><b>${sd?.name||pot.name}</b>${info}</div></div><div class="farm-note">${pot.name} · +${pot.goldBonus}% Vàng · +${pot.expBonus}% EXP${potSetBonus(slot,area)?' · Bộ chậu +5% Vàng & EXP':''}</div><div class="farm-actions"><button class="kvtm-btn blue" id="farm-water" ${!sd||slot.watered||p>=1?'disabled':''}>Tưới nước</button><button class="kvtm-btn gold" id="farm-fert" ${!sd||slot.fertilized||p>=1?'disabled':''}>Bón phân</button><button class="kvtm-btn green" id="farm-harvest" ${!sd||p<1||STATE.map!==area.map?'disabled':''}>Thu hoạch</button><button class="kvtm-btn gold" id="farm-pot">Nâng cấp</button></div>`,true);
- document.getElementById('farm-water').onclick=()=>{if(waterCrop(slot)){updateHUD();writeProgress();}openCropInfoModal(slot);};document.getElementById('farm-fert').onclick=()=>openCropFertilizerModal(slot);document.getElementById('farm-harvest').onclick=()=>{if(harvestSlot(slot,slot.x||490,slot.y||300,area.floor,true)){updateHUD();writeProgress();}openCropInfoModal(slot);};document.getElementById('farm-pot').onclick=()=>openUpgradePotModal(slot,area.map==='clouds'?area.floor:null,area.slots.indexOf(slot));
+ showModal(`<div class="kvtm-modal-header">Thông tin chậu cây</div><div class="farm-info"><div class="farm-art"><img src="${ASSET_DATA[pot.sprite]}">${sd?`<img src="${ASSET_DATA[sd.sprite]}">`:''}</div><div><b>${sd?.name||pot.name}</b>${info}</div></div><div class="farm-note">${pot.name} · +${pot.goldBonus}% Vàng · +${pot.expBonus}% EXP${potSetBonus(slot,area)?' · Bộ chậu +5% Vàng & EXP':''}</div><div class="farm-actions"><button class="kvtm-btn blue" id="farm-water" ${!sd||slot.watered||p>=1?'disabled':''}>Tưới nước</button><button class="kvtm-btn gold" id="farm-fert" ${!sd||slot.fertilized||p>=1?'disabled':''}>Bón phân</button><button class="kvtm-btn green" id="farm-harvest" ${!sd||p<1||STATE.map!==area.map?'disabled':''}>Thu hoạch</button>${canUpgradePot?'<button class="kvtm-btn gold" id="farm-pot">Nâng cấp</button>':''}</div>`,true);
+ document.getElementById('farm-water').onclick=()=>{if(waterCrop(slot)){updateHUD();writeProgress();}openCropInfoModal(slot);};document.getElementById('farm-fert').onclick=()=>openCropFertilizerModal(slot);document.getElementById('farm-harvest').onclick=()=>{if(harvestSlot(slot,slot.x||490,slot.y||300,area.floor,true)){updateHUD();writeProgress();}openCropInfoModal(slot);};document.getElementById('farm-pot')?.addEventListener('click',()=>openUpgradePotModal(slot,area.map==='clouds'?area.floor:null,area.slots.indexOf(slot)));
 }
 function openGuardianInfoModal(f,x,y){const st=guardianStatus(f);if(!st||STATE.visitingFriend)return;showModal(`<div class="kvtm-modal-header">Thú giữ tầng ${f}</div><div class="farm-info"><img class="farm-pet" src="${ASSET_DATA[st.pet.sprite]}"><div><b>${st.pet.name}</b><div>${st.active?'Đang bảo vệ · còn '+durationText(st.seconds):'Đang đói'}</div><div>EXP thu hoạch: +${st.bonus}%</div><div>Chuối trong kho: ${STATE.inventory.item_banana||0}</div></div></div><div class="farm-note">1 nải chuối / 30 phút. Tự bắt sâu trên tầng này khi đang chơi tại vườn mây. Không tự kiếm thưởng khi game đã đóng.</div><div class="farm-actions"><button class="kvtm-btn green" id="farm-feed" ${st.active||!STATE.inventory.item_banana?'disabled':''}>Cho ăn</button></div>`,true);document.getElementById('farm-feed').onclick=()=>{feedMonkey(f,x,y);writeProgress();openGuardianInfoModal(f,x,y);};}
 function openPotForgeModal(){const names={copper:'Đồng',silver:'Bạc',gold:'Vàng'};const rows=POT_RECIPES.map(r=>{const q=potForgeQuote(r.id);return `<div class="farm-row"><img src="${ASSET_DATA[POTS[r.id].sprite]}"><div><b>${POTS[r.id].name}</b><small>Cấp ${r.level} · ${fmt(r.gold)} Vàng<br>${r.wood} gỗ · ${r.amount} quặng ${names[r.ore]}<br>${q.reason||'Đủ nguyên liệu'}</small></div><button class="kvtm-btn gold" data-forge-pot="${r.id}" ${q.ok?'':'disabled'}>Đúc</button></div>`;}).join('');showModal(`<div class="kvtm-modal-header">Lò đúc chậu</div><div class="farm-note">Gỗ: ${WAREHOUSE_ITEMS.find(w=>w.id==='wh_log').count} · Đồng: ${STATE.ores.copper} · Bạc: ${STATE.ores.silver} · Quặng vàng: ${STATE.ores.gold}<br>Đúc thành công 100% nếu đủ nguyên liệu. Chậu mới được đưa vào kho.</div>${rows}<div class="farm-actions"><button class="kvtm-btn blue" id="forge-profile">Hồ sơ</button></div>`,true);document.querySelectorAll('[data-forge-pot]').forEach(b=>b.onclick=()=>{if(forgePot(b.dataset.forgePot)){updateHUD();renderDock();writeProgress();showToast('Đã đúc chậu thành công!');}openPotForgeModal();});document.getElementById('forge-profile').onclick=openProfileModal;}

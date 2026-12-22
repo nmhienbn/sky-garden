@@ -21,7 +21,7 @@ with sync_playwright() as w:
     p.set_content(inline_document(html), wait_until="load", timeout=20000)
     wait_until_ready(p, 20000)
 
-    assert p.evaluate("assetKeys.length===413&&assetKeys.every(k=>imageReady(IMAGES[k]))")
+    assert p.evaluate("assetKeys.length===418&&assetKeys.every(k=>imageReady(IMAGES[k]))")
     assert p.evaluate('["flw_marigold","flw_radish","pot_square_gold","pot_artemis_classic"].every(k=>imageReady(IMAGES[k]))')
     print("PASS R17 catalog sprites are registered and decoded", flush=True)
 

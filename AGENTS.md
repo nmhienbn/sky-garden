@@ -7,7 +7,7 @@ This file is injected into every session and subagent. Do not re-read it with a 
 ## Hard rules
 
 1. **No rewrite.** No framework, bundler, TypeScript, ES modules, backend or runtime npm dependency. Must run from a static server and build with Python stdlib only.
-2. **Immutable files.** Never modify, rename, delete or re-encode the 438 files under `assets/` or `release/KVTM_R7_6_Original.html`; never change or remove existing lines in `docs/asset-sha256.txt`. New art is additive: load skill `kvtm-assets` first.
+2. **Immutable files.** Never modify, rename, delete or re-encode existing files under `assets/` (the 438-file baseline plus later additive art) or `release/KVTM_R7_6_Original.html`; never change or remove existing lines in `docs/asset-sha256.txt`. New art is additive: load skill `kvtm-assets` first.
 3. **`dist/KVTM.html` is a build artifact.** Never hand-edit it. Run `tools/build.py` only when build output is in scope or browser tests need it, and only after the Node suites pass. Most browser tests load this file, not the source.
 4. **Save compatibility.** Never rename or drop a save key without migration and backup. New persistent state goes in `SAVE_FIELDS` and `validSave()`; transient UI/input/animation state stays out. Demo must never read, migrate or overwrite career saves.
 5. **Evidence labels.** Label every rule or number `verified-web`, `remake-design`, `mobile-only` or `unknown`. Never invent VNG numbers. Never say what an image shows unless it was actually opened and inspected.

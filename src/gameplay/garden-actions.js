@@ -26,7 +26,7 @@ function enterFriendGarden(fr) {
   if (!garden || garden.day !== day) {
     const now = Date.now();
     const pots = ["pot_artemis", "pot_poseidon", "pot_pearl", "pot_frost", "pot_elf_f", "pot_gold", "pot_square_gold", "pot_artemis_classic"];
-    const seeds = ["flw_flame", "flw_red", "flw_rose", "flw_sunflower", "flw_snow", "flw_pink", "flw_marigold", "flw_radish"];
+    const seeds = ["flw_flame", "flw_red", "flw_rose", "flw_sunflower", "flw_snow", "flw_pink", "flw_marigold", "crop_bean_red", "flw_radish"];
     const decors = ["dec_clover", "dec_chime", "dec_fairy", "dec_mask"];
     const bugSlots = [1, 5, 7];
     const rng = friendGardenRng(fr.rank, day);

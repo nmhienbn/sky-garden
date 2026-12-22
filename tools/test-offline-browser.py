@@ -41,10 +41,10 @@ try:
             else:
                 p.goto("http://127.0.0.1:18788/index.html", wait_until="load", timeout=15000)
             wait_until_ready(p, 20000)
-            assert p.evaluate("assetKeys.length===413&&assetKeys.every(k=>imageReady(IMAGES[k]))")
+            assert p.evaluate("assetKeys.length===418&&assetKeys.every(k=>imageReady(IMAGES[k]))")
 
         boot()
-        print("PASS native HTTP, 413 images", flush=True)
+        print("PASS native HTTP, 418 images", flush=True)
         assert p.evaluate("STATE.level===1&&maxCloudFloor()===1&&!!localStorage.getItem(SAVE_KEY)")
         p.evaluate('''()=>{
           STATE.level=15;STATE.expNext=expRequired(15);STATE.gold=900000;

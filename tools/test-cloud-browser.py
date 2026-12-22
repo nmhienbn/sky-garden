@@ -31,7 +31,7 @@ with sync_playwright() as w:
     boot(store)
     wait_until_ready(p, 20000)
     print("boot", p.evaluate("({loaded:assetsLoaded,good:assetKeys.filter(k=>imageReady(IMAGES[k])).length,highest:maxCloudFloor()})"), flush=True)
-    assert p.evaluate("assetKeys.length===413&&assetKeys.every(k=>imageReady(IMAGES[k]))")
+    assert p.evaluate("assetKeys.length===418&&assetKeys.every(k=>imageReady(IMAGES[k]))")
 
     p.evaluate('STATE.gold=270000;STATE.xu=400;STATE.level=3;openBuyModal("item_vial_pink","gems")')
     assert p.locator("#qty-plus").is_disabled()

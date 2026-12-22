@@ -28,7 +28,11 @@ const POTS = {
   pot_hestia:        { id: "pot_hestia",        name: "Chậu Hestia 5★",               sprite: "pot_hestia",        goldBonus: 92, expBonus: 90, priceGold: 1280000, priceXu: 185, sale: true, desc: "Nữ thần lửa thiêng Hestia rực sáng (+92% Vàng / +90% EXP)" },
   pot_hermes:        { id: "pot_hermes",        name: "Chậu Hermes 5★",               sprite: "pot_hermes",        goldBonus: 95, expBonus: 92, priceGold: 1350000, priceXu: 195, sale: true, desc: "Thần tốc độ Hermes đôi cánh thần thoại (+95% Vàng / +92% EXP)" },
   pot_square_gold: { id: "pot_square_gold", name: "Chậu Hoàng Kim Thạch 5★", sprite: "pot_square_gold", goldBonus: 96, expBonus: 94, priceGold: 1450000, priceXu: 205, sale: true, desc: "Chậu vàng ô vuông trên đế đá, +96% Vàng và +94% EXP." },
-  pot_artemis_classic: { id: "pot_artemis_classic", name: "Chậu Artemis Cổ Điển 5★", sprite: "pot_artemis_classic", goldBonus: 98, expBonus: 96, priceGold: 1600000, priceXu: 225, sale: true, desc: "Biến thể trăng khuyết pha lê của Artemis, +98% Vàng và +96% EXP." }
+  pot_artemis_classic: { id: "pot_artemis_classic", name: "Chậu Artemis Cổ Điển 5★", sprite: "pot_artemis_classic", goldBonus: 98, expBonus: 96, priceGold: 1600000, priceXu: 225, sale: true, desc: "Biến thể trăng khuyết pha lê của Artemis, +98% Vàng và +96% EXP." },
+  pot_kirin: { id: "pot_kirin", name: "Chậu Kì Lân", sprite: "pot_kirin", goldBonus: 100, expBonus: 98, priceGold: 1750000, priceXu: 245, requiredLevel: 145, sale: true, desc: "Chậu Kì Lân (ảnh AI), +100% Vàng và +98% EXP." },
+  pot_diamond: { id: "pot_diamond", name: "Chậu Kim Cương", sprite: "pot_diamond", goldBonus: 102, expBonus: 100, priceGold: 1900000, priceXu: 265, requiredLevel: 150, sale: true, desc: "Chậu Kim Cương (ảnh AI), +102% Vàng và +100% EXP." },
+  pot_cloud_sea: { id: "pot_cloud_sea", name: "Chậu Biển Mây", sprite: "pot_cloud_sea", goldBonus: 104, expBonus: 102, priceGold: 2050000, priceXu: 285, requiredLevel: 155, sale: true, desc: "Chậu Biển Mây (ảnh AI), +104% Vàng và +102% EXP." },
+  pot_aries: { id: "pot_aries", name: "Chậu Bạch Dương", sprite: "pot_aries", goldBonus: 106, expBonus: 104, priceGold: 2200000, priceXu: 305, requiredLevel: 160, sale: true, desc: "Chậu Bạch Dương (ảnh AI), +106% Vàng và +104% EXP." }
 };
 
 const SEEDS = {
@@ -46,7 +50,8 @@ const SEEDS = {
   flw_jelly: { id: "flw_jelly", name: "Nấm Sứa Xanh", sprite: "flw_jelly", growSec: 5400, gold: 9500, exp: 300, priceGold: 3200, priceClover: 100, priceXu: 4 },
   flw_coral: { id: "flw_coral", name: "San Hô Đêm", sprite: "flw_coral", growSec: 14400, gold: 21000, exp: 620, priceGold: 7000, priceClover: 160, priceXu: 6 },
   flw_marigold: { id: "flw_marigold", name: "Cúc Vạn Thọ", sprite: "flw_marigold", growSec: 5400, gold: 2400, exp: 140, priceGold: 1200, priceXu: 2 },
-  flw_radish: { id: "flw_radish", name: "Củ Cải Tinh Nghịch", sprite: "flw_radish", growSec: 7200, gold: 9000, exp: 320, priceGold: 3000, priceXu: 3, isVeg: true }
+  flw_radish: { id: "flw_radish", name: "Củ Cải Tinh Nghịch", sprite: "flw_radish", growSec: 7200, gold: 9000, exp: 320, priceGold: 3000, priceXu: 3, isVeg: true },
+  crop_bean_red: { id: "crop_bean_red", name: "Đậu Đỏ", sprite: "crop_bean_red", growSec: 21600, gold: 36000, exp: 900, priceGold: 12000, priceClover: 220, priceXu: 8, isVeg: true }
 };
 
 const FERTILIZERS = {

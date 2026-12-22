@@ -60,7 +60,7 @@ What this means for citation:
 
 Repository baseline facts (enforced by `tools/verify.py`):
 
-- 438 files under `assets/`, totalling 22,002,872 bytes; 483 references in `docs/asset-manifest.json`; 414 `ASSET_DATA` registry entries, 413 registry images.
+- Pre-R17b baseline: 438 files under `assets/`, totalling 22,002,872 bytes; 483 references in `docs/asset-manifest.json`; 414 `ASSET_DATA` registry entries, 413 registry images. R17b Part B adds five files (713,013 bytes), so current totals are 443 files / 22,715,885 bytes / 488 references / 419 registry entries / 418 registry images. The 438 baseline files and their existing checksums remain immutable.
 - `release/KVTM_R7_6_Original.html` is a read-only baseline, SHA-256 `614c79bba24fb32beeaff7ea8c54056d38e8315e48aacea84156eccf8f9deecd` (LF bytes). Never edit it (nor `docs/asset-sha256.txt` history) to fix a Windows CRLF checkout warning.
 - `tools/verify.py` checks every manifest reference's existence/bytes/SHA-256, that the actual `assets/` file set equals the manifest set, that `script_order`/`stylesheet_order` files exist and are referenced in `index.html`, that every `assets/...` path matched by regex in `index.html`/`src/**/*.js`/`src/**/*.css` is in the manifest, and the raw baseline hash.
 
@@ -113,7 +113,7 @@ $env:PYTHONIOENCODING='utf-8'
 python -c "import re,pathlib; base=pathlib.Path(r'C:\Users\Hi\AppData\Local\Temp\opencode'); [print(f, len(set(u.rstrip('.,;') for u in re.findall(r'https?://[^\s\)\]<>\"\'`]+', (base/f).read_text(encoding='utf-8'))))) for f in ['kvtm-wiki.md','kvtm-research-1.md','kvtm-research.md']]"
 ```
 
-Expected asset baseline before any authorised addition: `python tools/verify.py` → `PASS: 438 files, 483 references, original SHA-256 verified` on LF bytes (Windows CRLF clone shows `Original baseline checksum mismatch` only; see skill `kvtm-verification`).
+Expected asset baseline before R17b Part B: `python tools/verify.py` → `PASS: 438 files, 483 references, original SHA-256 verified` on LF bytes. After the five authorised R17b additions it is `PASS: 443 files, 488 references, original SHA-256 verified` (Windows CRLF clones may add the normalisation note; see skill `kvtm-verification`).
 
 ## 7. R17a reused art and generated-art experiments
 
@@ -139,6 +139,29 @@ The temporary output `C:\Users\Hi\AppData\Local\Temp\opencode\hf-tiny-sd-smoke\t
 ### Deterministic procedural fallback
 
 `tools/generate_content_art.py` (Python standard library only) emits original SVG plus JSON metadata at new paths and refuses overwrite. It uses no AI model, research image, external file, font or network resource. Smoke checks covered XML, metadata hashes/byte counts, root/soil anchors, absence of script/text/external references, seven variants, invalid CLI input and overwrite refusal. Generated smoke files remain under `C:\Users\Hi\AppData\Local\Temp\opencode\`; no procedural output has been approved or registered as a game asset.
+
+## 8. R17b Part B approved generated sprites
+
+On 2026-12-22 the parent integrated only the five candidates marked `SHIP` in the external `C:\Users\Hi\kvtm-imagegen\out\SELECTION.md` / `selection.json`. Generation ran in the external GPU workspace and candidates stayed outside the repository; the reusable driver is `tools/generate_ai_art.py`, and the selected PNG bytes were copied unchanged to new paths. `pot_golden_snail`, `pot_aquatic`, `crop_bean_green` and `crop_bean_gold` had no approved candidate and were not added. Names are `verified-web` from the 2013 player blog in `docs/REFERENCE_OBSERVATIONS.md`; the images, prices, bonuses, levels and crop timing are `remake-design`.
+
+Common generation record, copied from each candidate's sidecar JSON:
+
+- Model: `Lykon/dreamshaper-8`, revision `a7e52b98680b1ba8ff7bce97c7f9f2e2e5337917`, licence `creativeml-openrail-m`.
+- LoRA: `latent-consistency/lcm-lora-sdv1-5`, revision `cf2fced511dbe7e26c8d1d397e728fbab875db4b`, licence `openrail++`.
+- 8 steps, guidance 1.8, LCM scheduler, `safetensors`, no remote code. Background removal: `rembg isnet-general-use`. Driver: `tools/generate_ai_art.py`.
+- All outputs were reviewed as `remake-design, AI-generated`. They are derivatives of existing immutable sprites only through the listed `--init` style input, not of research screenshots.
+
+| Runtime key | Shipped path | Bytes / dimensions | Seed / `--init` (strength) | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `pot_kirin` | `assets/pots/sprites/pot_kirin.png` | 157,025 / 320×320 RGBA | 14 / `assets/pots/sprites/pot_gold.png` (0.5) | `92b2336faabf41126b6d96baeca0eec663a667f1ade821212088e1f67c875ec3` |
+| `pot_diamond` | `assets/pots/sprites/pot_diamond.png` | 146,359 / 320×320 RGBA | 9 / `assets/pots/sprites/pot_frost.png` (0.55) | `c45226992b35bce18cc2b806ced00d35a3bb0f8b7a97cb6adf5a7b14ffd03a42` |
+| `pot_cloud_sea` | `assets/pots/sprites/pot_cloud_sea.png` | 147,915 / 320×320 RGBA | 12 / `assets/pots/sprites/pot_frost.png` (0.5) | `11bb6a24ec2bcfa4c3307917b99bbbc146619ddc51d5c39ef9b41b8d72670fdb` |
+| `pot_aries` | `assets/pots/sprites/pot_aries.png` | 162,766 / 320×320 RGBA | 7 / `assets/pots/sprites/pot_gold.png` (0.55) | `8e3d672a15a1bc6b2a442fc9ce103e24a23894503e78fcbabfe30addff53d1bc` |
+| `crop_bean_red` | `assets/plants/crop_bean_red.png` | 98,948 / 264×304 RGBA | 13 / `assets/plants/crop_tomato.webp` (0.7) | `1b362b781fe8e2f19023ef08f4c5feb759e3ec5d7efc45ff3587801b382fdd32` |
+
+Visual inspection was performed on the exact files above with two `kvtm-visual-researcher` agents, and alpha was checked programmatically (RGBA, transparent corners). All four pots are one complete empty planter with visible bare soil and no plant/water/loose object. All four are readable at about 100 px. Recorded caveats: `pot_kirin` reads as a gold dragon/lion-like mythic beast more than a classical qilin; `pot_diamond` facet shadows can suggest an owl face; `pot_cloud_sea` fine relief may soften at small size; `pot_aries` soil has an embossed-spiral look. `crop_bean_red` is one connected pot-free plant with clean transparency and readable red/green shapes, but reads more like cherries/berries than bean pods; it was accepted because the external review marked it `SHIP`, not because the bean silhouette is unambiguous.
+
+Soil/root anchors are single-point render-space approximations from native-resolution inspection, not recovered VNG data: `pot_kirin [0.51,0.42]`, `pot_diamond [0.485,0.405]`, `pot_cloud_sea [0.505,0.415]`, `pot_aries [0.51,0.415]`, `crop_bean_red [0.5,0.98]`. No existing asset, research image or release baseline was modified.
 
 ## Appendix A — Recoverable source citation URLs
 
