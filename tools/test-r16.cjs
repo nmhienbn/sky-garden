@@ -4,7 +4,7 @@ const check=(value,label)=>{assert.ok(value,label);assertions++;};
 const equal=(actual,expected,label)=>{const plain=v=>v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;assert.deepEqual(plain(actual),plain(expected),label);assertions++;};
 const baseScripts=[
   'data/catalogs','core/state','gameplay/mushroom-machines','gameplay/garden-init',
-  'gameplay/garden-actions','ui/upgrade-and-activities','core/progression','core/cloud-progression',
+  'gameplay/garden-actions','gameplay/gear','gameplay/combat','ui/upgrade-and-activities','core/progression','core/cloud-progression',
   'gameplay/farming','core/persistence','core/auth','core/demo','gameplay/arena'
 ];
 function makeContext(options={}){
@@ -91,7 +91,7 @@ function friendSignature(t,rank){return t.run(`JSON.stringify({floors:STATE.frie
 // Task 2: expedition wins do not advance arena stats or q_arena.
 {
   const t=makeContext();
-  t.run(`initGardens();initCareer();repairCareer();STATE.level=12;STATE.battle.allies.forEach(w=>{w.lvl=100;Object.keys(w.gear).forEach(k=>w.gear[k]=5);});STATE.career.questBaseline.arenaWins=STATE.stats.arenaWins;syncDaily();STATE.daily.baseline.arenaWins=STATE.stats.arenaWins;`);
+  t.run(`initGardens();initCareer();repairCareer();STATE.level=12;STATE.battle.allies.forEach(w=>{w.lvl=100;Object.keys(w.gear).forEach(k=>w.gear[k]=makeGear(k,5));});STATE.career.questBaseline.arenaWins=STATE.stats.arenaWins;syncDaily();STATE.daily.baseline.arenaWins=STATE.stats.arenaWins;`);
   const before=t.run('({wins:STATE.stats.arenaWins,daily:dailyProgress("arenaWins"),quest:roundProgress("arenaWins")})');
   const result=t.run(`resolveExpedition(EXPEDITION_STAGES[0],1,()=>0.5)`);
   check(result&&result.won,'deterministic expedition fixture wins');

@@ -283,13 +283,14 @@ function bindControls() {
     SFX.click();
     const allies = STATE.battle.allies || [];
     const cards = allies.map((u, idx) => {
-      const gearSum = u.gear ? Object.values(u.gear).reduce((a, b) => a + b, 0) : 0;
+      const combat = warriorCombatStats(u);
+      const power = Math.floor(1.05 * (combat.hp + 5 * combat.atk));
       return `
         <div style="display:flex;align-items:center;gap:10px;background:rgba(255,248,225,0.92);border:2px solid #b57c2c;border-radius:10px;padding:8px 10px;color:#3d2208;">
           <img src="${ASSET_DATA[u.id] || ""}" style="width:46px;height:52px;object-fit:contain;" alt="${u.name}" />
           <div style="flex:1;min-width:0;">
             <div style="font-weight:900;font-size:13px;color:#7a3800;">${u.name} <span style="color:#1b7a2c;">(Lv.${u.lvl || 2})</span></div>
-            <div style="font-size:11.5px;margin-top:2px;">Công: <b>${u.atk}</b> (+${gearSum * 24}) • Máu: <b>${u.maxHp}</b> (+${gearSum * 115})</div>
+            <div style="font-size:11.5px;margin-top:2px;">Công: <b>${combat.atk}</b> • Máu: <b>${combat.hp}</b> • Sức mạnh: <b>${power}</b></div>
           </div>
           <button class="kvtm-btn gold" data-form-eq="${idx}" style="padding:5px 10px;font-size:11.5px;">Trang Bị</button>
         </div>`;

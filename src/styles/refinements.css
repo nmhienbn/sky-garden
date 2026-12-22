@@ -66,3 +66,10 @@
 #modal-box .farm-row b{display:block;font-size:11px;line-height:1.25;}
 #modal-box .farm-row small{display:block;font-size:10px;color:#d4eff7;line-height:1.25;overflow-wrap:anywhere;}
 #modal-box .farm-count{color:#d4f7a5;font-size:13px;font-weight:bold;}
+
+/* R17b gear items: tier labels, per-slot unequip and power display. */
+#modal-box.equip-theme .eq-slot-wrap{position:relative;display:flex;justify-content:center;}
+#modal-box.equip-theme .eq-tier{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:7px;font-weight:900;line-height:1;color:#fff3b0;text-shadow:0 1px 1px #000;pointer-events:none;}
+#modal-box.equip-theme .eq-unequip-btn{position:absolute;z-index:4;top:-6px;right:-7px;min-width:20px;height:14px;padding:0 3px;border:1px solid #ffe9a3;border-radius:7px;background:linear-gradient(180deg,#b94b32,#7d2415);color:#fff;font-size:8px;font-weight:900;line-height:12px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.45);}
+#modal-box.equip-theme .eq-unequip-btn:hover{filter:brightness(1.15);}
+#modal-box.equip-theme #eq-warrior-power,#modal-box.equip-theme #eq-team-power{font-weight:900;}

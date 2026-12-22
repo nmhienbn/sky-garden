@@ -91,9 +91,10 @@ function initDemoProfile() {
   STATE.kingdomStars.forEach(star => { star.level = 10; star.active = true; });
   refreshStarLabels();
 
+  STATE.battle.gearSchema=2;STATE.battle.nextGearId=1;STATE.battle.result=null;STATE.battle.rewardApplied=false;STATE.battle.bag=[];
   STATE.battle.allies.forEach(warrior => {
     warrior.lvl = 100;
-    Object.keys(warrior.gear).forEach(key => { warrior.gear[key] = 5; });
+    Object.keys(warrior.gear).forEach(key => { warrior.gear[key] = makeGear(key, 5); });
     const combat = warriorCombatStats(warrior);
     warrior.maxHp = combat.hp;
     warrior.hp = combat.hp;

@@ -60,7 +60,26 @@ function validSave(o){
  if(![1,2].every(f=>Number.isInteger(s.mushMachines[f]?.level)&&s.mushMachines[f].level>=1&&s.mushMachines[f].level<=5))return false;
  if(!Array.isArray(s.battle?.allies)||s.battle.allies.length!==5||!Array.isArray(s.battle?.bag)||!Array.isArray(s.battle?.enemies))return false;
  if(!s.stats||!s.personalSkills||!s.expedition||!s.autoCtrl||!s.monkeys||!s.friendGardens)return false;
- if(!s.battle.allies.every(w=>w&&Number.isSafeInteger(w.lvl)&&w.lvl>=1&&w.gear&&Object.values(w.gear).every(n=>Number.isInteger(n)&&n>=0&&n<=5)))return false;
+ const battle=s.battle,slots=['helm','armor','weapon','gem1','gem2','gem3','gem4'];
+ if(battle.gearSchema!==undefined&&battle.gearSchema!==2)return false;
+ if(!battle.allies.every(w=>w&&Number.isSafeInteger(w.lvl)&&w.lvl>=1&&w.gear&&typeof w.gear==='object'&&!Array.isArray(w.gear)))return false;
+ if(battle.gearSchema===undefined){
+  if(!battle.allies.every(w=>Object.values(w.gear).every(n=>n===null||Number.isInteger(n)&&n>=0&&n<=5)))return false;
+ }else{
+  if(battle.bag.length>16||!Number.isSafeInteger(battle.nextGearId)||battle.nextGearId<1)return false;
+  const ids=new Set();
+  const validItem=(it,equippedSlot)=>{
+   if(!it||typeof it!=='object'||Array.isArray(it)||typeof it.id!=='string'||!it.id||!slots.includes(it.slot))return false;
+   if(typeof it.name!=='string'||typeof it.sprite!=='string'||!Number.isInteger(it.stars)||it.stars<1||it.stars>5)return false;
+   if(equippedSlot){const targetGem=equippedSlot.startsWith('gem'),itemGem=it.slot.startsWith('gem');if(targetGem?!itemGem:it.slot!==equippedSlot)return false;}
+   return true;
+  };
+  for(const w of battle.allies){
+   if(Object.keys(w.gear).length!==7||!slots.every(k=>Object.hasOwn(w.gear,k)))return false;
+   for(const slot of slots){const it=w.gear[slot];if(it===null)continue;if(!validItem(it,slot)||ids.has(it.id))return false;ids.add(it.id);}
+  }
+  for(const it of battle.bag){if(!validItem(it,null)||ids.has(it.id))return false;ids.add(it.id);}
+ }
  if(!Object.values(s.stats).every(n=>Number.isSafeInteger(n)&&n>=0))return false;
  if(o.version>=11&&(!Array.isArray(s.butterflies)||!Array.isArray(s.kingdomStars)||s.kingdomStars.length!==4||!s.career?.story||!Number.isInteger(s.career.story.chapter)||!s.career.story.base||!s.mineCart||!Number.isFinite(s.mineCart.p)||!Number.isFinite(s.mineCart.mineProg)||!s.daily||!s.forestBoss))return false;
  if(s.cloudProgress&&(!Number.isInteger(s.cloudProgress.highest)||s.cloudProgress.highest<1||s.cloudProgress.highest>20))return false;
@@ -113,6 +132,7 @@ function restoreProgress(){
  STATE.twilightSec=Math.max(0,STATE.twilightSec-Math.floor(Math.max(0,Date.now()-loaded.savedAt)/1000));
  if(!STATE.twilightSec)STATE.kingdomBoostActive=false;
  }else if(hadSave){saveBlocked=true;lastSaveError='Bản lưu chính và dự phòng không hợp lệ';console.warn('KVTM save and backup invalid; original data retained');setTimeout(()=>showToast('File lưu lỗi. Đã giữ bản lưu cũ; không tự ghi đè.'),1500);}
+ if(typeof migrateGear==='function')migrateGear(true);
  // Old v3 stores only a few demo scalars. Keep untouched; start R8 career intentionally.
  STATE.stats.cropHarvested??=STATE.stats.harvested||0;STATE.stats.watered??=0;STATE.stats.fertilized??=0;repairCloudProgress();repairCareer();farmBook();refreshStarLabels();
  if(STATE.map!=="ground"&&STATE.map!=="clouds"&&STATE.level<(MAP_LEVELS[STATE.map]||1))STATE.map="ground";

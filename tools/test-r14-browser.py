@@ -44,18 +44,22 @@ with sync_playwright() as w:
     assert "0/3" in (p.locator("#lbl-arena-attempts").text_content() or "")
     screenshot(p, "KVTM_R14_Arena_Entry.png")
 
-    before = p.evaluate("({gold:STATE.gold,score:STATE.arenaScore,wins:STATE.stats.arenaWins})")
+    p.evaluate("STATE.battle.enemies.forEach(e=>{e.maxHp=1;e.hp=1;e.atk=1});Math.random=()=>0")
+    before = p.evaluate("({gold:STATE.gold,score:STATE.arenaScore,wins:STATE.stats.arenaWins,vials:STATE.inventory.item_vial_orange||0})")
     p.locator("#btn-start-battle").click()
-    p.wait_for_function("STATE.battle.active&&STATE.daily.arenaAttempts===1")
+    p.wait_for_function("STATE.battle.result&&STATE.daily.arenaAttempts===1")
     assert p.locator("#btn-start-battle").is_disabled()
+    after_start = p.evaluate("({gold:STATE.gold,score:STATE.arenaScore,wins:STATE.stats.arenaWins,vials:STATE.inventory.item_vial_orange||0})")
+    assert after_start["score"] == before["score"] + 12
+    assert after_start["gold"] == before["gold"] + 6000
+    assert after_start["wins"] == before["wins"] + 1
+    assert after_start["vials"] == before["vials"] + 1
     assert p.evaluate("JSON.parse(localStorage.getItem(SAVE_KEY)).payload.state.daily.arenaAttempts===1")
-    p.evaluate("STATE.battle.enemies.forEach(e=>e.hp=0);updateBattle(.72)")
+    assert p.evaluate("JSON.parse(localStorage.getItem(SAVE_KEY)).payload.state.gold===STATE.gold")
+    p.evaluate("for(let i=0;i<200&&STATE.battle.active;i++)updateBattle(.72)")
     p.wait_for_function("!STATE.battle.active")
     after = p.evaluate("({gold:STATE.gold,score:STATE.arenaScore,wins:STATE.stats.arenaWins,vials:STATE.inventory.item_vial_orange})")
-    assert after["score"] == before["score"] + 12
-    assert after["gold"] == before["gold"] + 6000
-    assert after["wins"] == before["wins"] + 1
-    assert after["vials"] >= 1
+    assert after == after_start
     assert p.locator("#btn-start-battle").is_enabled()
     assert "1/3" in (p.locator("#lbl-arena-attempts").text_content() or "")
     screenshot(p, "KVTM_R14_Arena_Result.png")

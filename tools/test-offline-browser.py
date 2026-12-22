@@ -52,13 +52,13 @@ try:
           STATE.floors[1][0].watered=true;STATE.floors[1][0].plantedAt=Date.now()-3600000;
           STATE.mushMachines[1].level=2;STATE.mushMachines[1].x=333;STATE.ores.gold=9;
           WAREHOUSE_ITEMS[0].count=12;STATE.autoCtrl.autoWater=true;
-          STATE.battle.allies[0].lvl=4;STATE.battle.allies[0].gear.helm=2;
+          STATE.battle.allies[0].lvl=4;STATE.battle.allies[0].gear.helm=makeGear('helm',2);
           STATE.inventory.gem_moonstone=3;STATE.stats.planted=10;STATE.questRound=2;
           STATE.career.questBaseline={...STATE.stats};STATE.career.wheelPaid=2;
           STATE.expedition.cleared[301]=4;STATE.map="ground";writeProgress();
         }''')
         boot(True)
-        assert p.evaluate('STATE.level===15&&STATE.gold===900000&&maxCloudFloor()===2&&STATE.inventory.item_vial_pink===1&&STATE.inventory.flw_purple===17&&STATE.floors[1][0].watered&&getGrowthProgress(STATE.floors[1][0])===1&&STATE.mushMachines[1].level===2&&STATE.mushMachines[1].x===333&&STATE.ores.gold===9&&WAREHOUSE_ITEMS[0].count===12&&STATE.autoCtrl.autoWater&&STATE.battle.allies[0].lvl===4&&STATE.battle.allies[0].gear.helm===2&&STATE.inventory.gem_moonstone===3&&STATE.questRound===2&&STATE.career.wheelPaid===2&&STATE.expedition.cleared[301]===4')
+        assert p.evaluate('STATE.level===15&&STATE.gold===900000&&maxCloudFloor()===2&&STATE.inventory.item_vial_pink===1&&STATE.inventory.flw_purple===17&&STATE.floors[1][0].watered&&getGrowthProgress(STATE.floors[1][0])===1&&STATE.mushMachines[1].level===2&&STATE.mushMachines[1].x===333&&STATE.ores.gold===9&&WAREHOUSE_ITEMS[0].count===12&&STATE.autoCtrl.autoWater&&STATE.battle.allies[0].lvl===4&&STATE.battle.allies[0].gear.helm.stars===2&&STATE.inventory.gem_moonstone===3&&STATE.questRound===2&&STATE.career.wheelPaid===2&&STATE.expedition.cleared[301]===4')
         print("PASS real browser reload, garden, resources, gear, quests, cloud, machines", flush=True)
 
         p.evaluate("openProfileModal()")

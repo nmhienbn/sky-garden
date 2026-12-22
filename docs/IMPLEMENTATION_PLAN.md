@@ -166,19 +166,19 @@ Implemented and validated on 2026-12-22:
 
 Remaining R18 scope is the broader expansion (more content, events, NPCs/story and any newly authorised additive art), not a claim that the whole content roadmap is complete.
 
-### R17b — Equipment identity, warrior combat, and expedition model (remaining R17 scope)
+### R17b — Equipment identity, warrior combat, and expedition model
 
 **Goal:** move from slot-star ranks to owned equipment instances with real stats, and make arena/expedition/forest boss consume the same combat model.
 
-Scope:
+**Part A implemented and validated on 2026-12-22** (see `docs/R17B_VALIDATION.md`):
 
-1. Item-instance model for the 5 gear slots (helm, armor, weapon, gem, ring) with id, slot, stars, stats, owner/equip state; migrate old slot-star saves into equivalent instances or keep a documented compatibility adapter; bump save version and validate.
-2. Enhance/fuse/lucky exchange operate on real instances with inventory capacity; cost/scaling rules documented as remake design; no negative/overflow balances.
-3. `warriorCombatStats(w)` derives HP/ATK (and any DEF/speed added) from warrior level + equipped instances; forest boss, arena, expedition all use this single function. Keep slot-star balance outcomes documented if values change.
-4. Deterministic battle resolver for arena/expedition (seedable RNG, turn cap, damage variance clamped, per-warrior actions) shared with UI animations; result recorded once before animation; test seeded outcomes.
-5. Save migration tests from v13-shaped data; corruption checks; update `SAVE_FIELDS`/`validSave`.
+1. Seven slot keys (`helm`, `armor`, `weapon`, `gem1`–`gem4`) hold `{id,slot,name,sprite,stars}` items or `null`. HP/ATK derive from slot+stars; stored `hp`/`atk`/`rage` are ignored. `battle.nextGearId` supplies unique IDs without `Date.now()`.
+2. `battle.gearSchema=2` migrates inside envelope v13 (no key/version bump). Old schema-less saves load; corrupt/duplicate schema-2 gear and bag >16 are rejected. `_backup` behavior and Demo isolation remain.
+3. `warriorCombatStats()` feeds `combatDamage()`, pure `resolveBattle()`, expedition and the real-time forest boss. Arena resolves once, saves attempt+reward together, then plays saved turns at 0.72 s; reload cannot re-roll or repay.
+4. Expedition boss HP formula and rewards are unchanged; only the boss attack constant was tuned (`0.0225*stage.hp + 80*match`) so all 24 fixture scenarios stay within 2.4 percentage points of the old 500-seed rates (career sensitivity also matches).
+5. Gear UI shows Xanh/Bạc/Tím/Vàng tiers, derived stats, warrior/team power, weaker swaps, unequip and a four-slot gem picker. Node/browser coverage includes migration, refusal atomicity, seeded resolver determinism, arena reload, XSS-inert imported item names and exact overkill playback. Independent audit findings were confirmed and fixed before commit.
 
-Acceptance: seeded arena/expedition tests; gear equip/replace/fuse accounting tests; old saves migrate without losing progress; 7-day scenario re-run and reported (not assumed unchanged).
+**Part B (separate commit):** integrate only approved sprites from `C:\Users\Hi\kvtm-imagegen\out` per `docs/WORK_ORDER_R17B.md`; do not generate candidates in this repo.
 
 ### R18 — Content expansion: crops, pots, events, NPCs, story
 

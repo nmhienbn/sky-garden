@@ -69,7 +69,7 @@ Past audits filled about 160k tokens and lost detail to compaction.
 | `index.html` | DOM overlay, canvas, and the authoritative script/stylesheet order |
 | `src/core/` | `runtime.js` (viewport, render scale), `state.js` (`STATE`), `progression.js`, `cloud-progression.js`, `persistence.js`, `auth*.js`/`demo.js` (profiles), `bootstrap.js` (boot) |
 | `src/data/catalogs.js` | Pots, seeds, decor, pets, items, static `FRIENDS` |
-| `src/gameplay/` | `farming.js`, `garden-init.js`, `garden-actions.js`, `arena.js`, `mushroom-machines.js` |
+| `src/gameplay/` | `farming.js`, `garden-init.js`, `garden-actions.js`, `gear.js`, `combat.js`, `arena.js`, `mushroom-machines.js` |
 | `src/render/` | `game-loop.js` (rAF loop, map drawing), `sprites.js`, `canvas-context.js` |
 | `src/input/` | `pointer.js` (client → logical coordinates), `controls.js` (DOM bindings) |
 | `src/ui/` | `hud-dock.js`, `shop-and-dialogs.js`, `upgrade-and-activities.js`, `r7-art-renderer.js` |

@@ -18,7 +18,19 @@ function syncDaily(now=Date.now()) {
 function claimFriendAction(){syncDaily();if((STATE.daily.friendClaims||0)>=10){showToast("Đã nhận đủ 10 lượt chăm sóc vườn bạn hôm nay.");return false;}STATE.daily.friendClaims=(STATE.daily.friendClaims||0)+1;return true;}
 function dailyProgress(stat) { return Math.max(0,(STATE.stats[stat]||0)-(STATE.daily?.baseline?.[stat]||0)); }
 const WARRIOR_BASE={war_tomato:[672,185],war_potato:[710,170],war_cucumber:[640,198],war_eggplant:[690,180],war_onion:[660,190]};
-function warriorCombatStats(w){const [hp,atk]=WARRIOR_BASE[w.id]||[672,185];const g=w.gear||{};const baseHp=Math.floor(hp*(1+(w.lvl-1)*0.10)),baseAtk=Math.floor(atk*(1+(w.lvl-1)*0.08));return {baseHp,baseAtk,hp:baseHp+['helm','armor','gem1','gem2','gem3','gem4'].reduce((n,k)=>n+(g[k]||0)*145,0),atk:baseAtk+(g.weapon||0)*55+((g.gem1||0)+(g.gem3||0))*26};}
+function warriorCombatStats(w){
+  const [hp,atk]=WARRIOR_BASE[w.id]||[672,185];
+  const g=w.gear||{};
+  const baseHp=Math.floor(hp*(1+(w.lvl-1)*0.10)),baseAtk=Math.floor(atk*(1+(w.lvl-1)*0.08));
+  let bonusHp=0,bonusAtk=0;
+  for(const slot of ['helm','armor','weapon','gem1','gem2','gem3','gem4']){
+    const item=g[slot];if(!item)continue;
+    const stars=typeof item==='number'?item:item.stars;
+    const bonus=gearStats(slot,stars);
+    bonusHp+=bonus.hp;bonusAtk+=bonus.atk;
+  }
+  return {baseHp,baseAtk,hp:baseHp+bonusHp,atk:baseAtk+bonusAtk};
+}
 const SEED_LEVELS={flw_purple:1,flw_pink:1,flw_snow:5,flw_marigold:6,flw_rose:8,flw_sunflower:12,flw_radish:11,flw_red:19,flw_flame:24,crop_onion:15,crop_tomato:18,crop_cucumber:22,crop_monster:8,flw_jelly:10,flw_coral:14};
 function canUseSeed(id){return STATE.level>=(SEED_LEVELS[id]||1);}
 function initCareer() {
@@ -39,7 +51,7 @@ function initCareer() {
  STATE.personalSkills={expLv:0,goldLv:0,timeLv:0,rateLv:0,points:0};
  STATE.expedition={tickets:0,freeLeft:3,cleared:{}};
  STATE.kingdomStars.forEach(s=>{s.active=false;s.level=0; s.val=0;}); refreshStarLabels();
- STATE.battle.allies.forEach(w=>{w.lvl=1;Object.keys(w.gear).forEach(k=>w.gear[k]=0);}); STATE.battle.bag=[];
+ STATE.battle.gearSchema=2;STATE.battle.nextGearId=1;STATE.battle.result=null;STATE.battle.rewardApplied=false;STATE.battle.active=false;STATE.battle.timer=0;STATE.battle.turn=0;STATE.battle.allies.forEach(w=>{w.lvl=1;Object.keys(w.gear).forEach(k=>w.gear[k]=null);}); STATE.battle.bag=[];
  STATE.mushMachines[1].lastCollectAt=now; STATE.mushMachines[2].lastCollectAt=now;
  STATE.mineReadyAt=0;STATE.daily=null;syncDaily(now);
 }
@@ -69,18 +81,18 @@ function claimDailyRound(){
 }
 function warriorLevelCost(w){return 12000+4000*w.lvl;}
 function enhanceCost(stars){return 12000*(stars+1)**2;}
-function forgeCandidate(){const bag=STATE.battle.bag;for(let i=0;i<bag.length;i++)for(let j=i+1;j<bag.length;j++)if(bag[i].slot===bag[j].slot&&bag[i].stars===bag[j].stars&&bag[i].stars<5)return [i,j];return null;}
-function fuseGear(){const pair=forgeCandidate();if(!pair||STATE.gold<60000||STATE.battle.active||STATE.forestBoss.active)return false;const [i,j]=pair,bag=STATE.battle.bag,a=bag[i];STATE.gold-=60000;bag.splice(j,1);bag.splice(i,1,{...a,stars:a.stars+1,id:'f'+Date.now(),name:a.name.replace(/\s*\d★$/,'')+' '+(a.stars+1)+'★',hp:Math.round(a.hp*1.25),atk:Math.round(a.atk*1.25)});return true;}
+// Gear item operations live in gameplay/gear.js (R17b).
 function expeditionUnlocked(id){const idx=EXPEDITION_STAGES.findIndex(s=>s.id===id);return idx>=0&&(idx===0||(STATE.expedition.cleared[id]||0)>0||(STATE.expedition.cleared[EXPEDITION_STAGES[idx-1].id]||0)>=5);}
 function resolveExpedition(st,match,rng=Math.random){
  syncDaily();if(STATE.visitingFriend||STATE.level<12||!expeditionUnlocked(st.id)||!Number.isInteger(match)||match<1||match>Math.min(5,(STATE.expedition.cleared[st.id]||0)+1))return null;
  const ex=STATE.expedition;if(ex.freeLeft>0)ex.freeLeft--;else if(ex.tickets>0)ex.tickets--;else return null;
- const atk=STATE.battle.allies.reduce((n,w)=>n+warriorCombatStats(w).atk,0),maxHp=STATE.battle.allies.reduce((n,w)=>n+warriorCombatStats(w).hp,0),bossMax=Math.round(st.hp*(.85+match*.12));
- let hp=maxHp,boss=bossMax;const turns=[];
- for(let i=0;i<400&&hp>0&&boss>0;i++){const ally=i%2===0,dmg=Math.max(1,Math.round((ally?atk:st.hp*.025+match*80)*(.85+rng()*.30)));if(ally)boss=Math.max(0,boss-dmg);else hp=Math.max(0,hp-dmg);turns.push({ally,dmg,hp,boss});}
- const won=boss===0,first=won&&match>(ex.cleared[st.id]||0),gold=won?Math.floor(st.gold*(first?1:.15)):0,exp=won?Math.floor(st.exp*(first?1:.15)):0,clover=won?(first?150:15):0;
+ const team=STATE.battle.allies.map(w=>({id:w.id,name:w.name,...warriorCombatStats(w)}));
+  const battle=simulateExpeditionBattle(team,st,match,rng);
+ // Combat is resolved by simulateExpeditionBattle.
+ const won=battle.won,first=won&&match>(ex.cleared[st.id]||0),gold=won?Math.floor(st.gold*(first?1:.15)):0,exp=won?Math.floor(st.exp*(first?1:.15)):0,clover=won?(first?150:15):0;
  if(won){ex.cleared[st.id]=Math.max(ex.cleared[st.id]||0,match);STATE.gold+=gold;STATE.clover+=clover;gainExp(exp);}
- const result={stage:st.id,match,won,first,gold,exp,clover,maxHp,bossMax,turns};STATE.career.lastExpedition={...result,turns:undefined};writeProgress();return result;
+ const maxHp=battle.maxHp??team.reduce((n,w)=>n+w.hp,0),bossMax=battle.bossMax??Math.round(st.hp*(.85+match*.12));
+ const result={stage:st.id,match,won,first,gold,exp,clover,maxHp,bossMax,turns:battle.turns};STATE.career.lastExpedition={...result,turns:undefined};writeProgress();return result;
 }
 
 const MUSH_FLOOR_LEVELS=[0,5,10,20,40];

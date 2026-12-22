@@ -3,7 +3,7 @@ let now=1700000000000,storage=new Map(),n=0;
 function boot(){
   const c=vm.createContext({console,clock:()=>now,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)},window:{addEventListener(){}},document:{addEventListener(){}},setInterval(){},setTimeout(){},queueMicrotask:f=>f()});
   vm.runInContext(`const VW=972,VH=594;const RealDate=Date;Date=class extends RealDate {constructor(...args){super(...(args.length?args:[clock()]));}static now(){return clock();}};const SFX=new Proxy({}, {get:()=>()=>{}});`,c);
-  for(const f of ['data/catalogs','core/state','gameplay/mushroom-machines','gameplay/garden-init','gameplay/garden-actions','ui/hud-dock','ui/upgrade-and-activities','core/progression','core/cloud-progression','gameplay/farming','core/persistence','render/sprites']){
+  for(const f of ['data/catalogs','core/state','gameplay/mushroom-machines','gameplay/garden-init','gameplay/garden-actions','gameplay/gear','gameplay/combat','ui/hud-dock','ui/upgrade-and-activities','core/progression','core/cloud-progression','gameplay/farming','core/persistence','render/sprites']){
     vm.runInContext(fs.readFileSync('src/'+f+'.js','utf8'),c);
   }
   vm.runInContext('showToast=()=>{};updateHUD=()=>{};renderDock=()=>{};addFloatText=()=>{};addBurst=()=>{};initGardens();initCareer();restoreProgress();STATE.map="clouds";',c);

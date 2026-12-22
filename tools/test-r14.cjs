@@ -3,7 +3,7 @@ let assertions=0;
 const RealDate=Date;
 const baseScripts=[
   'data/catalogs','core/state','gameplay/mushroom-machines','gameplay/garden-init',
-  'gameplay/garden-actions','ui/upgrade-and-activities','core/progression','core/cloud-progression','gameplay/farming','core/persistence',
+  'gameplay/garden-actions','gameplay/gear','gameplay/combat','ui/upgrade-and-activities','core/progression','core/cloud-progression','gameplay/farming','core/persistence',
   'core/auth','core/demo','gameplay/arena'
 ];
 function makeContext(options={}){
@@ -102,7 +102,7 @@ function saveEnvelope(t,key){const raw=t.storage.get(key);assert.ok(raw,`missing
   t.run(`setSaveProfile({provider:'demo',id:'demo'});initGardens();initDemoProfile();restoreProgress();`);
   equal(t.run('SAVE_KEY'),'kvtm_save_v13__demo','Demo writes its own key');
   check(t,'STATE.level===500&&STATE.gold===999999999&&STATE.cloudProgress.highest===20&&STATE.cloudProgress.rainbow===5');
-  check(t,'STATE.battle.allies.every(w=>w.lvl===100&&Object.values(w.gear).every(v=>v===5))');
+  check(t,'STATE.battle.allies.every(w=>w.lvl===100&&Object.values(w.gear).every(v=>v&&v.stars===5))');
   check(t,'Object.keys(SEEDS).every(id=>STATE.inventory[id]===99)');
   check(t,'STATE.daily.arenaAttempts===0&&arenaAttemptsLeft()===3');
   equal(t.storage.get('kvtm_save_v13'),localRaw,'Demo never changes offline save');
@@ -163,22 +163,26 @@ function saveEnvelope(t,key){const raw=t.storage.get(key);assert.ok(raw,`missing
   t.run(`initGardens();initCareer();setSaveProfile({provider:'local'});restoreProgress();STATE.level=20;STATE.map='arena';STATE.visitingFriend=null;STATE.forestBoss.active=false;STATE.daily.arenaAttempts=0;`);
   check(t,'arenaAttemptsLeft()===3');
   equal(t.run(`STATE.map='ground';const before=STATE.daily.arenaAttempts;const ok=startArenaBattle();ok===false&&STATE.daily.arenaAttempts===before`),true,'wrong-map entry refused without consuming attempt');
-  t.run(`STATE.map='arena';`);
+  t.run(`STATE.map='arena';STATE.battle.enemies.forEach(e=>{e.maxHp=1;e.hp=1;e.atk=1;});Math.random=()=>0;`);
+  const before=t.run('({gold:STATE.gold,score:STATE.arenaScore,wins:STATE.stats.arenaWins,vials:STATE.inventory.item_vial_orange||0})');
   equal(t.run('startArenaBattle()'),true,'arena starts on arena map');
-  check(t,'STATE.battle.active&&STATE.daily.arenaAttempts===1');
+  check(t,'STATE.battle.active&&STATE.daily.arenaAttempts===1&&STATE.battle.rewardApplied===true');
   equal(button.disabled,true,'arena button disabled while active');
   equal(button.textContent,'Đang giao chiến...','arena button active label');
   equal(t.run('startArenaBattle()'),false,'active battle cannot start twice');
   check(t,'STATE.daily.arenaAttempts===1');
+  const afterStart=t.run('({gold:STATE.gold,score:STATE.arenaScore,wins:STATE.stats.arenaWins,vials:STATE.inventory.item_vial_orange||0})');
+  check(t,'STATE.arenaScore==='+(before.score+12)+'&&STATE.gold==='+(before.gold+6000)+'&&STATE.stats.arenaWins==='+(before.wins+1)+'&&STATE.inventory.item_vial_orange==='+(before.vials+1),'reward resolved and applied once at start');
   equal(saveEnvelope(t,'kvtm_save_v13').payload.state.daily.arenaAttempts,1,'attempt persisted at start');
-  const before=t.run('({gold:STATE.gold,score:STATE.arenaScore,wins:STATE.stats.arenaWins,vials:STATE.inventory.item_vial_orange||0})');
-  t.run('STATE.battle.enemies.forEach(e=>e.hp=0);updateBattle(.72);');
-  check(t,'!STATE.battle.active&&STATE.arenaScore==='+(before.score+12)+'&&STATE.gold==='+(before.gold+6000)+'&&STATE.stats.arenaWins==='+(before.wins+1)+'&&STATE.inventory.item_vial_orange==='+(before.vials+1));
+  equal(saveEnvelope(t,'kvtm_save_v13').payload.state.gold,afterStart.gold,'reward persisted with the attempt');
+  for(let i=0;i<200&&t.run('STATE.battle.active');i++)t.run('updateBattle(.72);');
+  check(t,'!STATE.battle.active','playback finishes');
+  check(t,'STATE.arenaScore==='+(afterStart.score)+'&&STATE.gold==='+(afterStart.gold)+'&&STATE.stats.arenaWins==='+(afterStart.wins)+'&&STATE.inventory.item_vial_orange==='+(afterStart.vials),'playback does not pay twice');
   check(t,'arenaAttemptsLeft()===2');
   const saved=saveEnvelope(t,'kvtm_save_v13').payload.state;
   equal(saved.daily.arenaAttempts,1,'attempt persisted after battle');
-  equal(saved.arenaScore,before.score+12,'arena score persisted');
-  equal(saved.stats.arenaWins,before.wins+1,'arena victory persisted');
+  equal(saved.arenaScore,afterStart.score,'arena score persisted');
+  equal(saved.stats.arenaWins,afterStart.wins,'arena victory persisted');
   t.run('STATE.daily.arenaAttempts=3;');
   equal(t.run('startArenaBattle()'),false,'fourth daily battle refused');
   check(t,'STATE.daily.arenaAttempts===3');

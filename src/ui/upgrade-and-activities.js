@@ -1,3 +1,13 @@
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[ch]);
+}
+
 function openUpgradePotModal(targetSlot = null, targetFloor = null, targetIdx = null) {
   if (!targetSlot) {
     const f = STATE.map === "clouds" ? STATE.floorBottom : 1;
@@ -193,7 +203,7 @@ const EXPEDITION_STAGES = [
   { id: 301, zone: "Vùng Đất Thần Thú", x: 18, y: 74, ice: false, boss: "Nấm Quỷ Rừng",       bossSprite: "war_onion",  hp: 42000, gold: 450000,  exp: 4200 },
   { id: 302, zone: "Vùng Đất Thần Thú", x: 31, y: 66, ice: false, boss: "Củ Hành Đột Biến",   bossSprite: "war_onion",  hp: 48000, gold: 520000,  exp: 4800 },
   { id: 303, zone: "Vùng Đất Thần Thú", x: 24, y: 47, ice: false, boss: "Khoai Tây Khổng Lồ", bossSprite: "war_potato", hp: 54000, gold: 610000,  exp: 5400 },
-  { id: 304, zone: "Vùng Đất Thần Thú", x: 38, y: 34, ice: false, boss: "Dưa Leo Giáp Sắt",   bossSprite: "war_cuke",   hp: 60000, gold: 720000,  exp: 6100 },
+  { id: 304, zone: "Vùng Đất Thần Thú", x: 38, y: 34, ice: false, boss: "Dưa Leo Giáp Sắt",   bossSprite: "war_cucumber", hp: 60000, gold: 720000,  exp: 6100 },
   { id: 305, zone: "Thác Pha Lê",       x: 52, y: 54, ice: false, boss: "Cà Tím Bóng Đêm",    bossSprite: "war_eggplant",hp: 68000, gold: 850000,  exp: 7000 },
   { id: 306, zone: "Thác Pha Lê",       x: 62, y: 44, ice: false, boss: "Thần Thú Đá Cổ",     bossSprite: "war_tomato", hp: 74000, gold: 960000,  exp: 7800 },
   { id: 307, zone: "Đỉnh Băng Giá",     x: 68, y: 26, ice: true,  boss: "Chiến Binh Tuyết",   bossSprite: "war_pear",   hp: 80000, gold: 1120000, exp: 8800 },
@@ -302,8 +312,34 @@ function startExpeditionBattle(st, matchIdx) {
   SFX.click();
   const result=resolveExpedition(st,matchIdx);
   if(!result){showToast("Không đủ lượt hoặc trận chưa mở khóa.");openStageDetailModal(st.id);return;}
-  let myMaxHp=result.maxHp,myHp=myMaxHp,bossMaxHp=result.bossMax,bossHp=bossMaxHp;
-  const squadSprites = ["war_tomato", "war_cuke", "war_onion", "war_eggplant", "war_potato"];
+  let myMaxHp=Math.max(0,Number(result.maxHp)||0);
+  let bossMaxHp=Math.max(0,Number(result.bossMax)||0),bossHp=bossMaxHp;
+  const squadSprites = ["war_tomato", "war_cucumber", "war_onion", "war_eggplant", "war_potato"];
+  const battleAllies = Array.isArray(STATE.battle?.allies) ? STATE.battle.allies : [];
+  const allyMaxHp = battleAllies.map(ally => {
+    const hp = ally ? Number(warriorCombatStats(ally)?.hp) : 0;
+    return Number.isFinite(hp) ? Math.max(0, hp) : 0;
+  });
+  const allyHp = allyMaxHp.slice();
+  const trackedMaxHp = allyMaxHp.reduce((sum, hp) => sum + hp, 0);
+  if (battleAllies.length) myMaxHp = trackedMaxHp;
+  let myHp = battleAllies.length ? trackedMaxHp : myMaxHp;
+  const clampHp = (value, maxHp) => Math.max(0, Math.min(maxHp, Number.isFinite(value) ? value : 0));
+  const sumAllyHp = () => allyHp.reduce((sum, hp) => sum + (Number.isFinite(hp) ? hp : 0), 0);
+  const allyIndexFor = (id, name) => {
+    let found = battleAllies.findIndex(ally => ally && id !== undefined && id !== null && ally.id === id);
+    if (found < 0 && name) found = battleAllies.findIndex(ally => ally && ally.name === name);
+    return found;
+  };
+  const squadIndexFor = (id, name) => {
+    const aliases = { war_tomato: 0, war_cucumber: 1, ["war" + "_cuke"]: 1, war_onion: 2, war_eggplant: 3, war_potato: 4 };
+    if (Object.hasOwn(aliases, id)) return aliases[id];
+    const allies = STATE.battle.allies || [];
+    const ally = allies.find(a => a.id === id || (name && a.name === name));
+    if (ally && Object.hasOwn(aliases, ally.id)) return aliases[ally.id];
+    const allyIdx = allies.indexOf(ally);
+    return allyIdx >= 0 ? allyIdx % squadSprites.length : 0;
+  };
   const squadHtml = squadSprites.map((sp, i) => `
     <img class="vs-unit vs-ally" id="vs-ally-${i}" src="${ASSET_DATA[sp] || ASSET_DATA.war_tomato}"
       style="left:${78 + (i % 2) * 58}px;top:${205 + i * 38}px;width:62px;height:68px;object-fit:contain;z-index:${2+i};" alt="" />
@@ -354,22 +390,46 @@ function startExpeditionBattle(st, matchIdx) {
     showBattleResultModal(result, st, matchIdx);
   };
 
+  const turns = Array.isArray(result.turns) ? result.turns : [];
   let turn = 0;
   _vsBattleTimer = setInterval(() => {
     if (!document.getElementById("vs-stage")||document.getElementById("modal-backdrop").classList.contains("hidden")) { clearInterval(_vsBattleTimer); _vsBattleTimer=null; return; }
-    const move=result.turns[turn++];if(!move){finishBattle(result.won);return;}
-    myHp=move.hp;bossHp=move.boss;
-    const unit=document.getElementById(move.ally?`vs-ally-${turn%5}`:"vs-boss-unit");
-    if(unit){unit.style.transform=move.ally?"translateX(86px)":"translateX(-84px)";setTimeout(()=>unit.style.transform="",220);}
-    spawnDmg(move.ally?520:140,move.ally?210:250,move.dmg,false);
+    if (turn >= turns.length) { finishBattle(result.won); return; }
+    const move=turns[turn++];
+    if(!move){finishBattle(result.won);return;}
+    const allyTurn = move.side === "ally";
+    const dmg = Math.max(0, Number(move.damage) || 0);
+    if (allyTurn) {
+      bossHp = Number.isFinite(move.targetHp) ? clampHp(move.targetHp, bossMaxHp) : Math.max(0, bossHp - dmg);
+    } else if (move.side === "enemy") {
+      const targetIdx = allyIndexFor(move.target, move.targetName);
+      if (targetIdx >= 0 && Number.isFinite(move.targetHp)) {
+        allyHp[targetIdx] = clampHp(move.targetHp, allyMaxHp[targetIdx]);
+        myHp = sumAllyHp();
+      } else {
+        if (targetIdx >= 0) {
+          allyHp[targetIdx] = clampHp(allyHp[targetIdx] - dmg, allyMaxHp[targetIdx]);
+          myHp = sumAllyHp();
+        } else {
+          myHp = Math.max(0, myHp - dmg);
+        }
+      }
+    }
+    myHp = clampHp(myHp, myMaxHp);
+    bossHp = clampHp(bossHp, bossMaxHp);
+    const unit=document.getElementById(allyTurn?`vs-ally-${squadIndexFor(move.attacker,move.attackerName)}`:"vs-boss-unit");
+    if(unit){unit.style.transform=allyTurn?"translateX(86px)":"translateX(-84px)";setTimeout(()=>unit.style.transform="",220);}
+    spawnDmg(allyTurn?520:140,allyTurn?210:250,dmg,false);
     const hl = document.getElementById("vs-hp-l"), hr = document.getElementById("vs-hp-r");
     const tl = document.getElementById("vs-hpt-l"), tr = document.getElementById("vs-hpt-r");
-    if (hl) hl.style.width = `${Math.max(0, (myHp / myMaxHp) * 100)}%`;
-    if (hr) hr.style.width = `${Math.max(0, (bossHp / bossMaxHp) * 100)}%`;
+    const myPct = myMaxHp > 0 ? Math.max(0, Math.min(100, (myHp / myMaxHp) * 100)) : 0;
+    const bossPct = bossMaxHp > 0 ? Math.max(0, Math.min(100, (bossHp / bossMaxHp) * 100)) : 0;
+    if (hl) hl.style.width = `${myPct}%`;
+    if (hr) hr.style.width = `${bossPct}%`;
     if (tl) tl.textContent = `${fmt(myHp)} / ${fmt(myMaxHp)}`;
     if (tr) tr.textContent = `${fmt(bossHp)} / ${fmt(bossMaxHp)}`;
 
-    if(turn>=result.turns.length)finishBattle(result.won);
+    if(turn>=turns.length)finishBattle(result.won);
   }, 560);
 
   document.getElementById("btn-vs-fast").addEventListener("click", () => {
@@ -927,23 +987,37 @@ function openWarriorUpgradeModal(selIdx = 0, filterCat = "all") {
   const allies = STATE.battle.allies;
   const idx = ((selIdx % allies.length) + allies.length) % allies.length;
   const w = allies[idx];
-  const g = w.gear;
-  const stars = n => "★".repeat(Math.min(5, Math.max(0, n || 0)));
-  const bonusHp = (g.helm + g.armor + g.gem1 + g.gem2 + g.gem3 + g.gem4) * 145;
-  const bonusAtk = (g.weapon * 55) + (g.gem1 + g.gem3) * 26;
-  const bonusRage = (g.weapon + g.gem2 + g.gem4);
+  const g = w.gear || {};
+  const stars = n => "★".repeat(Math.min(5, Math.max(0, Number(n) || 0)));
+  const tierName = n => n >= 5 ? "Vàng" : n === 4 ? "Tím" : n === 3 ? "Bạc" : n >= 1 ? "Xanh" : "";
+  const slotSprites = { helm: "gear_helm", armor: "gear_armor", weapon: "gear_weapon", gem1: "gear_gem", gem2: "gear_ring", gem3: "orb_red", gem4: "orb_blue" };
+  // Trang bị mới là item {id,slot,name,sprite,stars}; nhánh số chỉ để hiển thị save cũ chưa migrate.
+  const slotItem = k => {
+    const raw = g[k];
+    if (raw && typeof raw === "object") return raw;
+    if (typeof raw === "number" && raw > 0) return { slot: k, stars: raw, name: `Trang bị ${raw}★`, sprite: slotSprites[k] };
+    return null;
+  };
   const combat=warriorCombatStats(w);
+  const bonusHp = combat.hp - combat.baseHp;
+  const bonusAtk = combat.atk - combat.baseAtk;
+  const powerOf = ally => {
+    const s = warriorCombatStats(ally);
+    return Math.floor(1.05 * (s.hp + 5 * s.atk));
+  };
+  const warriorPower = powerOf(w);
+  const teamPower = allies.reduce((sum, ally) => sum + powerOf(ally), 0);
 
   const leftSlots = [
-    { key: "helm",   sprite: "gear_helm",   label: "Mũ Giáp" },
-    { key: "armor",  sprite: "gear_armor",  label: "Áo Giáp" },
-    { key: "weapon", sprite: "gear_weapon", label: "Vũ Khí" }
+    { key: "helm",   sprite: "gear_helm",   label: "Nón" },
+    { key: "armor",  sprite: "gear_armor",  label: "Áo" },
+    { key: "weapon", sprite: "gear_weapon", label: "Vũ khí" }
   ];
   const rightSlots = [
-    { key: "gem1", sprite: "gear_gem",  label: "Ngọc Lục" },
-    { key: "gem2", sprite: "gear_ring", label: "Vòng Ngọc" },
-    { key: "gem3", sprite: "orb_red",   label: "Ngọc Lửa" },
-    { key: "gem4", sprite: "orb_blue",  label: "Ngọc Băng" }
+    { key: "gem1", sprite: "gear_gem",  label: "Trang Sức 1" },
+    { key: "gem2", sprite: "gear_ring", label: "Trang Sức 2" },
+    { key: "gem3", sprite: "orb_red",   label: "Ngọc 3" },
+    { key: "gem4", sprite: "orb_blue",  label: "Ngọc 4" }
   ];
 
   const matchCat = (it) => {
@@ -953,17 +1027,71 @@ function openWarriorUpgradeModal(selIdx = 0, filterCat = "all") {
   };
   const filteredBag = STATE.battle.bag
     .map((it, origIdx) => ({ it, origIdx }))
-    .filter(({ it }) => matchCat(it));
+    .filter(({ it }) => it && matchCat(it));
 
   const bagCells = Array.from({ length: 16 }, (_, bi) => {
     const entry = filteredBag[bi];
     if (!entry) return `<div class="eq-slot" style="opacity:0.55;cursor:default;"></div>`;
     const { it, origIdx } = entry;
-    return `<div class="eq-slot" data-equip-bag="${origIdx}" title="${it.name} (+${it.hp} HP, +${it.atk} ATK) — Nhấp để trang bị!">
+    const st = gearStats(it.slot, it.stars);
+    return `<div class="eq-slot" data-equip-bag="${origIdx}" title="${escapeHtml(it.name)} — ${tierName(it.stars)} (+${st.hp} HP, +${st.atk} ATK) — Nhấp để trang bị!">
       <img src="${ASSET_DATA[it.sprite] || ""}" alt="" />
+      <div class="eq-tier">${tierName(it.stars)}</div>
       <div class="eq-stars">${stars(it.stars)}</div>
     </div>`;
   }).join("");
+
+  const equipSlotHtml = s => {
+    const item = slotItem(s.key);
+    const st = item ? gearStats(s.key, item.stars) : null;
+    const title = item
+      ? `${s.label}: ${escapeHtml(item.name)} — ${tierName(item.stars)} (+${st.hp} HP, +${st.atk} ATK) — ${item.stars < 5 ? `Cường hóa: ${fmt(enhanceCost(item.stars))} Vàng` : "Đã đạt tối đa 5★"}`
+      : `${s.label} — Cần trang bị vật phẩm`;
+    return `<div class="eq-slot-wrap">
+      <div class="eq-slot" data-up-slot="${s.key}" title="${title}">
+        ${item?`<img src="${ASSET_DATA[item.sprite] || ASSET_DATA[s.sprite] || ""}" alt="" />`:""}
+        ${item?`<div class="eq-tier">${tierName(item.stars)}</div>`:""}
+        <div class="eq-stars">${item?stars(item.stars):""}</div>
+      </div>
+      ${item?`<button type="button" class="eq-unequip-btn" data-unequip-slot="${s.key}" title="Gỡ ${escapeHtml(item.name)}">Gỡ</button>`:""}
+    </div>`;
+  };
+
+  const gemSlotKeys = rightSlots.map(s => s.key);
+  const equipBagItem = (bagIdx, it, targetSlot) => {
+    if (!equipGear(idx, bagIdx, targetSlot)) {
+      showToast("Không thể trang bị vật phẩm này.");
+      return false;
+    }
+    SFX.levelUp();
+    showToast(`Đã trang bị ${it.name} (${stars(it.stars)}) cho ${w.name}!`);
+    updateHUD();
+    openWarriorUpgradeModal(idx, filterCat);
+    return true;
+  };
+  const openGemTargetPicker = (bagIdx, it) => {
+    const buttons = rightSlots.map(s => {
+      const current = slotItem(s.key);
+      const occupant = current ? `${escapeHtml(current.name)} (${stars(current.stars)})` : "Trống";
+      return `<button type="button" class="kvtm-btn blue" data-gem-target="${s.key}" style="display:block;width:100%;text-align:left;">${s.label}: ${occupant}</button>`;
+    }).join("");
+    showModal(`
+      <div class="kvtm-modal-header">Chọn ô trang sức</div>
+      <div style="text-align:center;font-size:12px;margin-bottom:8px;">Chọn ô cho ${escapeHtml(it.name)} (${stars(it.stars)})</div>
+      <div style="display:grid;gap:6px;">${buttons}</div>
+      <div style="text-align:center;margin-top:10px;">
+        <button type="button" class="kvtm-btn gold" id="btn-gem-target-back">Quay lại</button>
+      </div>
+    `, true);
+    document.querySelectorAll("[data-gem-target]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!equipBagItem(bagIdx, it, btn.dataset.gemTarget)) openWarriorUpgradeModal(idx, filterCat);
+      });
+    });
+    document.getElementById("btn-gem-target-back").addEventListener("click", () => {
+      openWarriorUpgradeModal(idx, filterCat);
+    });
+  };
 
   showModal(`
     <div class="kvtm-modal-header">Trang Bị</div>
@@ -972,11 +1100,7 @@ function openWarriorUpgradeModal(selIdx = 0, filterCat = "all") {
       <div class="eq-parchment">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
           <div style="display:flex;flex-direction:column;gap:8px;">
-            ${leftSlots.map(s => `
-              <div class="eq-slot" data-up-slot="${s.key}" title="${s.label} (${stars(g[s.key])}) — ${g[s.key]>0?`Cường hóa: ${fmt(enhanceCost(g[s.key]))} Vàng`:"Cần trang bị vật phẩm"}">
-                ${g[s.key]>0?`<img src="${ASSET_DATA[s.sprite] || ""}" alt="" />`:""}
-                <div class="eq-stars">${stars(g[s.key])}</div>
-              </div>`).join("")}
+            ${leftSlots.map(equipSlotHtml).join("")}
           </div>
           <div style="flex:1;text-align:center;">
             <div style="color:#ff55d8;font-size:13px;text-shadow:0 1px 2px #000;">${"★".repeat(Math.min(5, w.lvl))}</div>
@@ -987,22 +1111,20 @@ function openWarriorUpgradeModal(selIdx = 0, filterCat = "all") {
             </div>
             <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;">
               <button type="button" id="btn-eq-prev" style="width:24px;height:24px;border-radius:6px;border:2px solid #f5c842;background:#1d6fd6;color:#fff;font-weight:900;cursor:pointer;">◀</button>
-              <span style="font-size:15px;font-weight:900;color:#ffe64d;text-shadow:-1.5px -1.5px 0 #4a2305,1.5px 1.5px 0 #4a2305;">${w.name}</span>
+              <span style="font-size:15px;font-weight:900;color:#ffe64d;text-shadow:-1.5px -1.5px 0 #4a2305,1.5px 1.5px 0 #4a2305;">${escapeHtml(w.name)}</span>
               <button type="button" id="btn-eq-next" style="width:24px;height:24px;border-radius:6px;border:2px solid #f5c842;background:#1d6fd6;color:#fff;font-weight:900;cursor:pointer;">▶</button>
             </div>
           </div>
           <div style="display:flex;flex-direction:column;gap:5px;">
-            ${rightSlots.map(s => `
-              <div class="eq-slot" data-up-slot="${s.key}" title="${s.label} (${stars(g[s.key])}) — ${g[s.key]>0?`Cường hóa: ${fmt(enhanceCost(g[s.key]))} Vàng`:"Cần trang bị vật phẩm"}">
-                ${g[s.key]>0?`<img src="${ASSET_DATA[s.sprite] || ""}" alt="" />`:""}
-                <div class="eq-stars">${stars(g[s.key])}</div>
-              </div>`).join("")}
+            ${rightSlots.map(equipSlotHtml).join("")}
           </div>
         </div>
         <div class="eq-stat-box">
           <div>Sinh lực: <span style="color:#ffe854;">${combat.baseHp}</span> + (<span style="color:#7aff52;">${bonusHp}</span>)</div>
-          <div>Cuồng nộ: <span style="color:#ffe854;">${w.rage || 5}</span> + (<span style="color:#7aff52;">${bonusRage}</span>)</div>
           <div>Tấn công: <span style="color:#ffe854;">${combat.baseAtk}</span> + (<span style="color:#7aff52;">${bonusAtk}</span>)</div>
+          <div>Sức mạnh: <span id="eq-warrior-power" style="color:#ffe854;">${warriorPower}</span></div>
+          <div>Sức mạnh đội: <span id="eq-team-power" style="color:#ffe854;">${teamPower}</span></div>
+          <div>Cuồng nộ: <span style="color:#ffe854;">${w.rage || 5}</span></div>
           <div style="text-align:right;"><span class="r74-action-note">${fmt(warriorLevelCost(w))} Vàng</span><button type="button" id="btn-eq-lvlup" style="background:linear-gradient(180deg,#ffe259,#e58e0b);border:1.5px solid #fff3b0;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:900;color:#3d1a00;cursor:pointer;">Nâng cấp</button></div>
         </div>
       </div>
@@ -1050,47 +1172,54 @@ function openWarriorUpgradeModal(selIdx = 0, filterCat = "all") {
     el.addEventListener("click", () => {
       const k = el.dataset.upSlot;
       if(STATE.battle.active||STATE.forestBoss.active||STATE.visitingFriend)return;
-      if(!g[k]){showToast("Cần trang bị vật phẩm trước.");return;}
-      if (g[k] >= 5) { showToast("Ô trang bị này đã đạt tối đa 5★!"); return; }
-      const cost=enhanceCost(g[k]);if(STATE.gold<cost){showToast(`Cần ${fmt(cost)} Vàng.`);return;}
-      STATE.gold -= cost; g[k]++; SFX.levelUp();
-      showToast(`Cường hóa thành công lên ${stars(g[k])}!`); updateHUD(); openWarriorUpgradeModal(idx, filterCat);
+      const item = slotItem(k);
+      if(!item){showToast("Cần trang bị vật phẩm trước.");return;}
+      if (item.stars >= 5) { showToast("Ô trang bị này đã đạt tối đa 5★!"); return; }
+      const cost=enhanceCost(item.stars);if(STATE.gold<cost){showToast(`Cần ${fmt(cost)} Vàng.`);return;}
+      if(!enhanceGear(idx,k)){showToast("Không thể cường hóa trang bị lúc này.");return;}
+      SFX.levelUp();
+      showToast(`Cường hóa thành công lên ${stars(item.stars)}!`); updateHUD(); openWarriorUpgradeModal(idx, filterCat);
+    });
+  });
+  document.querySelectorAll("[data-unequip-slot]").forEach(btn => {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const k = btn.dataset.unequipSlot;
+      if(STATE.battle.active||STATE.forestBoss.active||STATE.visitingFriend)return;
+      const item = slotItem(k);
+      if(!item)return;
+      if(!unequipGear(idx,k)){showToast("Kho trang bị đã đầy. Không thể gỡ trang bị.");return;}
+      SFX.click(); showToast(`Đã gỡ ${item.name} (${stars(item.stars)}) khỏi ${w.name}.`);
+      updateHUD(); openWarriorUpgradeModal(idx, filterCat);
     });
   });
   document.querySelectorAll("[data-equip-bag]").forEach(el => {
     el.addEventListener("click", () => {
-      const it = STATE.battle.bag[parseInt(el.dataset.equipBag, 10)];
+      const bagIdx = parseInt(el.dataset.equipBag, 10);
+      const it = STATE.battle.bag[bagIdx];
       if (!it||STATE.battle.active||STATE.forestBoss.active||STATE.visitingFriend) return;
-      if((g[it.slot]||0)>=it.stars){showToast("Trang bị đang dùng tốt hơn hoặc bằng vật phẩm này.");return;}
-      g[it.slot] = Math.min(5,it.stars);STATE.battle.bag.splice(parseInt(el.dataset.equipBag,10),1);
-      SFX.levelUp(); showToast(`Đã trang bị ${it.name} (${stars(it.stars)}) cho ${w.name}!`);
-      updateHUD(); openWarriorUpgradeModal(idx, filterCat);
+      if (gemSlotKeys.includes(it.slot)) { openGemTargetPicker(bagIdx, it); return; }
+      equipBagItem(bagIdx, it, it.slot);
     });
   });
   document.getElementById("btn-eq-lucky").addEventListener("click", () => {
     if(STATE.battle.active||STATE.forestBoss.active||STATE.visitingFriend)return;
-    if(STATE.battle.bag.length>=16){showToast("Kho trang bị đã đầy.");return;}
-    if (STATE.gold < 50000) { showToast("Cần 50.000 Vàng để Đổi May Mắn!"); return; }
-    STATE.gold -= 50000;
-    const pool = [
-      { slot: "helm", name: "Mũ Chiến Thần 5★", sprite: "gear_helm", stars: 5, hp: 480, atk: 40, rage: 4 },
-      { slot: "armor", name: "Giáp Long Lân 5★", sprite: "gear_armor", stars: 5, hp: 620, atk: 30, rage: 3 },
-      { slot: "weapon", name: "Thần Thương 5★", sprite: "gear_weapon", stars: 5, hp: 160, atk: 120, rage: 5 },
-      { slot: "gem1", name: "Ngọc Sinh Lực 5★", sprite: "gear_gem", stars: 5, hp: 350, atk: 65, rage: 4 }
-    ];
-    const template = pool[Math.floor(Math.random() * pool.length)];
-    const roll=Math.random(),rank=roll<.60?1:roll<.85?2:roll<.96?3:roll<.995?4:5;
-    const pick={...template,stars:rank,name:template.name.replace("5★",rank+"★"),hp:Math.round(template.hp*rank/5),atk:Math.round(template.atk*rank/5),rage:Math.max(1,Math.round(template.rage*rank/5))};
-    if (STATE.battle.bag.length < 16) STATE.battle.bag.push({ id: "b" + Date.now(), ...pick });
-    SFX.levelUp(); showToast(`Đổi May Mắn nhận được: ${pick.name}!`); updateHUD(); openWarriorUpgradeModal(idx, filterCat);
+    if(!luckyGear()){
+      if(STATE.battle.bag.length>=16)showToast("Kho trang bị đã đầy.");
+      else if(STATE.gold<50000)showToast("Cần 50.000 Vàng để Đổi May Mắn!");
+      else showToast("Không thể Đổi May Mắn lúc này.");
+      return;
+    }
+    SFX.levelUp(); showToast("Đổi May Mắn thành công!");
+    updateHUD(); openWarriorUpgradeModal(idx, filterCat);
   });
   document.getElementById("btn-eq-fuse").addEventListener("click", () => {
+    if(STATE.battle.active||STATE.forestBoss.active||STATE.visitingFriend)return;
     if(!fuseGear()){showToast("Cần 2 món cùng loại, cùng sao (<5★) trong kho và 60.000 Vàng.");return;}
     SFX.levelUp(); showToast("Ghép thành công: nhận 1 món cao hơn 1★ trong kho.");
     updateHUD(); openWarriorUpgradeModal(idx, filterCat);
   });
 }
-
 function saveStatusText(){return (saveBlocked?'Đang khóa ghi — hãy xuất bản lưu hoặc tải lại.':lastSaveError||'Lưu tự động đang hoạt động')+(lastSaveAt?' · Lần lưu: '+new Date(lastSaveAt).toLocaleTimeString('vi-VN'):' · Chưa lưu thành công')+(restoredFromBackup?' · Đã phục hồi bản dự phòng':'');}
 function openGardenLogModal(page=0){
  const rows=gardenOverview(),per=5,max=Math.max(1,Math.ceil(rows.length/per)),p=Math.max(0,Math.min(max-1,page));

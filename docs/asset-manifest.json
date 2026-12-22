@@ -5332,6 +5332,8 @@
     "src/gameplay/garden-init.js",
     "src/ui/hud-dock.js",
     "src/gameplay/garden-actions.js",
+    "src/gameplay/gear.js",
+    "src/gameplay/combat.js",
     "src/gameplay/arena.js",
     "src/ui/shop-and-dialogs.js",
     "src/render/canvas-context.js",

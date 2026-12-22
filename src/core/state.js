@@ -1,4 +1,9 @@
 // ===== STATE =====
+function stateGearItem(id, slot, stars) {
+  const sprites = { helm: "gear_helm", armor: "gear_armor", weapon: "gear_weapon", gem1: "gear_gem", gem2: "gear_ring", gem3: "orb_red", gem4: "orb_blue" };
+  return { id, slot, name: `Trang bị ${stars}★`, sprite: sprites[slot], stars };
+}
+
 const STATE = {
   map: "ground", floorBottom: 1, lastWheelAt: 0,
   level: 469, exp: 680, expNext: 1500,
@@ -59,26 +64,26 @@ const STATE = {
     { x: 645, y: 50, baseX: 645, phase: 4.2, sprite: "gift_plus", alive: true }
   ],
   battle: {
-    active: false, timer: 0, turn: 0,
+    active: false, timer: 0, turn: 0, gearSchema: 2, nextGearId: 100, result: null, rewardApplied: false,
     allies: [
-      { id: "war_tomato",   name: "Cà Chua",   lvl: 2, hp: 672, maxHp: 672, atk: 185, rage: 5, orb: "orb_red",   x: 388, y: 392, lunge: 0, gear: { helm: 4, armor: 4, weapon: 4, gem1: 4, gem2: 4, gem3: 4, gem4: 4 } },
-      { id: "war_potato",   name: "Khoai Tây", lvl: 2, hp: 710, maxHp: 710, atk: 170, rage: 6, orb: "orb_blue",  x: 425, y: 332, lunge: 0, gear: { helm: 3, armor: 4, weapon: 3, gem1: 4, gem2: 3, gem3: 4, gem4: 3 } },
-      { id: "war_cucumber", name: "Dưa Leo",   lvl: 2, hp: 640, maxHp: 640, atk: 198, rage: 7, orb: "orb_green", x: 556, y: 332, lunge: 0, gear: { helm: 4, armor: 3, weapon: 5, gem1: 4, gem2: 4, gem3: 3, gem4: 4 } },
-      { id: "war_eggplant", name: "Cà Tím",    lvl: 2, hp: 690, maxHp: 690, atk: 180, rage: 5, orb: "orb_blue",  x: 492, y: 416, lunge: 0, gear: { helm: 3, armor: 3, weapon: 4, gem1: 3, gem2: 4, gem3: 4, gem4: 3 } },
-      { id: "war_onion",    name: "Hành Tây",  lvl: 2, hp: 660, maxHp: 660, atk: 190, rage: 6, orb: "orb_red",   x: 598, y: 390, lunge: 0, gear: { helm: 4, armor: 4, weapon: 4, gem1: 4, gem2: 4, gem3: 4, gem4: 4 } }
+      { id: "war_tomato",   name: "Cà Chua",   lvl: 2, hp: 672, maxHp: 672, atk: 185, rage: 5, orb: "orb_red",   x: 388, y: 392, lunge: 0, gear: { helm: stateGearItem("e1", "helm", 4), armor: stateGearItem("e2", "armor", 4), weapon: stateGearItem("e3", "weapon", 4), gem1: stateGearItem("e4", "gem1", 4), gem2: stateGearItem("e5", "gem2", 4), gem3: stateGearItem("e6", "gem3", 4), gem4: stateGearItem("e7", "gem4", 4) } },
+      { id: "war_potato",   name: "Khoai Tây", lvl: 2, hp: 710, maxHp: 710, atk: 170, rage: 6, orb: "orb_blue",  x: 425, y: 332, lunge: 0, gear: { helm: stateGearItem("e8", "helm", 3), armor: stateGearItem("e9", "armor", 4), weapon: stateGearItem("e10", "weapon", 3), gem1: stateGearItem("e11", "gem1", 4), gem2: stateGearItem("e12", "gem2", 3), gem3: stateGearItem("e13", "gem3", 4), gem4: stateGearItem("e14", "gem4", 3) } },
+      { id: "war_cucumber", name: "Dưa Leo",   lvl: 2, hp: 640, maxHp: 640, atk: 198, rage: 7, orb: "orb_green", x: 556, y: 332, lunge: 0, gear: { helm: stateGearItem("e15", "helm", 4), armor: stateGearItem("e16", "armor", 3), weapon: stateGearItem("e17", "weapon", 5), gem1: stateGearItem("e18", "gem1", 4), gem2: stateGearItem("e19", "gem2", 4), gem3: stateGearItem("e20", "gem3", 3), gem4: stateGearItem("e21", "gem4", 4) } },
+      { id: "war_eggplant", name: "Cà Tím",    lvl: 2, hp: 690, maxHp: 690, atk: 180, rage: 5, orb: "orb_blue",  x: 492, y: 416, lunge: 0, gear: { helm: stateGearItem("e22", "helm", 3), armor: stateGearItem("e23", "armor", 3), weapon: stateGearItem("e24", "weapon", 4), gem1: stateGearItem("e25", "gem1", 3), gem2: stateGearItem("e26", "gem2", 4), gem3: stateGearItem("e27", "gem3", 4), gem4: stateGearItem("e28", "gem4", 3) } },
+      { id: "war_onion",    name: "Hành Tây",  lvl: 2, hp: 660, maxHp: 660, atk: 190, rage: 6, orb: "orb_red",   x: 598, y: 390, lunge: 0, gear: { helm: stateGearItem("e29", "helm", 4), armor: stateGearItem("e30", "armor", 4), weapon: stateGearItem("e31", "weapon", 4), gem1: stateGearItem("e32", "gem1", 4), gem2: stateGearItem("e33", "gem2", 4), gem3: stateGearItem("e34", "gem3", 4), gem4: stateGearItem("e35", "gem4", 4) } }
     ],
     enemies: [
       { id: "war_carrot", name: "Cà Rốt Boss", hp: 1450, maxHp: 1450, atk: 145, orb: "orb_red",   x: 690, y: 248, lunge: 0 },
       { id: "war_pear",   name: "Lê Hoàng Kim", hp: 1380, maxHp: 1380, atk: 135, orb: "orb_green", x: 758, y: 342, lunge: 0 }
     ],
     bag: [
-      { id: "b1", slot: "helm",   name: "Mũ Chiến Binh Vàng", sprite: "gear_helm",   stars: 5, hp: 420, atk: 35, rage: 3 },
-      { id: "b2", slot: "armor",  name: "Giáp Tím Hoàng Gia", sprite: "gear_armor",  stars: 5, hp: 580, atk: 20, rage: 2 },
-      { id: "b3", slot: "weapon", name: "Rìu Chiến Thép",     sprite: "gear_weapon", stars: 5, hp: 120, atk: 95, rage: 4 },
-      { id: "b4", slot: "gem1",   name: "Ngọc Lục Bảo",       sprite: "gear_gem",    stars: 5, hp: 280, atk: 55, rage: 4 },
-      { id: "b5", slot: "gem2",   name: "Vòng Sapphire",      sprite: "gear_ring",   stars: 4, hp: 220, atk: 42, rage: 3 },
-      { id: "b6", slot: "gem3",   name: "Ngọc Lửa Phép",      sprite: "orb_red",     stars: 5, hp: 180, atk: 68, rage: 5 },
-      { id: "b7", slot: "gem4",   name: "Ngọc Băng Thiên",    sprite: "orb_blue",    stars: 4, hp: 310, atk: 38, rage: 3 }
+      { id: "b1", slot: "helm",   name: "Mũ Chiến Binh Vàng", sprite: "gear_helm",   stars: 5 },
+      { id: "b2", slot: "armor",  name: "Giáp Tím Hoàng Gia", sprite: "gear_armor",  stars: 5 },
+      { id: "b3", slot: "weapon", name: "Rìu Chiến Thép",     sprite: "gear_weapon", stars: 5 },
+      { id: "b4", slot: "gem1",   name: "Ngọc Lục Bảo",       sprite: "gear_gem",    stars: 5 },
+      { id: "b5", slot: "gem2",   name: "Vòng Sapphire",      sprite: "gear_ring",   stars: 4 },
+      { id: "b6", slot: "gem3",   name: "Ngọc Lửa Phép",      sprite: "orb_red",     stars: 5 },
+      { id: "b7", slot: "gem4",   name: "Ngọc Băng Thiên",    sprite: "orb_blue",    stars: 4 }
     ]
   },
   floatTexts: [], bursts: [], careAnims: [], droppedCoins: [],

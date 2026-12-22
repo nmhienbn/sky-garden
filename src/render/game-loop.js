@@ -1116,18 +1116,19 @@ function gameLoop(now) {
     if (STATE.hoverWarrior && STATE.hoverWarrior.unit && STATE.hoverWarrior.unit.hp > 0) {
       const { unit: u, isEnemy } = STATE.hoverWarrior;
       const lvl = u.lvl || (isEnemy ? 12 : 2);
-      const gearSum = u.gear ? Object.values(u.gear).reduce((a, b) => a + b, 0) : 0;
-      const bonusHp = isEnemy ? 0 : gearSum * 115;
-      const bonusAtk = isEnemy ? 0 : gearSum * 24;
-      const bonusRage = isEnemy ? 0 : Math.max(4, gearSum);
-      const baseHp = u.maxHp;
-      const baseAtk = u.atk;
+      const gearStars = !isEnemy && u.gear ? Object.values(u.gear).reduce((n, item) => n + (item?.stars || 0), 0) : 0;
+      const combat = isEnemy ? null : warriorCombatStats(u);
+      const baseHp = isEnemy ? u.maxHp : combat.baseHp;
+      const baseAtk = isEnemy ? u.atk : combat.baseAtk;
+      const bonusHp = isEnemy ? 0 : combat.hp - combat.baseHp;
+      const bonusAtk = isEnemy ? 0 : combat.atk - combat.baseAtk;
+      const bonusRage = 0;
       const baseRage = u.rage || 5;
       const expMax = 100 + lvl * 20;
       const expCur = Math.min(expMax - 5, Math.round(expMax * 0.72));
       const nextHp = Math.round(baseHp * 1.06 + 42);
       const nextAtk = Math.round(baseAtk * 1.05 + 12);
-      const stars = isEnemy ? 3 : Math.min(3, Math.max(1, Math.round(gearSum / 9)));
+      const stars = isEnemy ? 3 : Math.min(3, Math.max(1, Math.round(gearStars / 9)));
 
       const tw = 196, th = isEnemy ? 148 : 210;
       let tx = u.x + 38;
@@ -1429,10 +1430,10 @@ function gameLoop(now) {
           const a = STATE.battle.allies[idx];
           a.lunge = 1;
           const ax = 205 + idx * 18, ay = 305 + idx * 34;
-          const dmg = Math.round(warriorCombatStats(a).atk*(.9+Math.random()*.2));
+          const dmg = combatDamage(warriorCombatStats(a).atk, Math.random);
           fb.projectiles.push({ sx: ax + 24, sy: ay - 10, tx: 710, ty: 340, p: 0, sprite: a.orb, dmg, toBoss: true });
         } else {
-          const dmg = Math.round((75+STATE.level*8)*(.9+Math.random()*.2));
+          const dmg = combatDamage(75+STATE.level*8, Math.random);
           fb.projectiles.push({ sx: 650, sy: 355, tx: 245, ty: 375, p: 0, sprite: "orb_red", dmg, toBoss: false });
         }
         fb.turn++;

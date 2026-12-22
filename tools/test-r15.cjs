@@ -44,7 +44,7 @@ function makeContext(options={}){
     createRadialGradient:(...args)=>gradient('radial',args),
     save(){},restore(){},clearRect(){},drawImage(){},fillRect(){},beginPath(){},arc(){},ellipse(){},fill(){},stroke(){},translate(){},rotate(){},scale(){},moveTo(){},lineTo(){},closePath(){},quadraticCurveTo(){}
   };
-  for(const file of ['assets/registry','core/runtime']){
+  for(const file of ['assets/registry','core/runtime','gameplay/gear','gameplay/combat']){
     vm.runInContext(fs.readFileSync('src/'+file+'.js','utf8')+';',context,{filename:file+'.js'});
   }
   return {context,elements,listeners,rafQueue,
