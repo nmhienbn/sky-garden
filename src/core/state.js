@@ -37,10 +37,9 @@ const STATE = {
   ],
   hoverStarIdx: -1,
   kingdomFairy: { fedUntil: 0, x: 876, y: 294, targetX: 876, targetY: 294, lastAutoCatch: 0, eatAnim: 0 },
-  mushroomFloor: 1, mushroomSlots: [], mushroomFloor2: [], mushroomDecors: { 1: [], 2: [] }, mushEditMode: false, mushPlaceDecor: null, mushEraseMode: false, mushDragItem: null, pearlClams: [], greenhouseSlots: [],
+  mushroomFloor: 1, mushroomSlots: [], mushroomFloor2: [], mushroomDecors: { 1: [], 2: [] }, mushEditMode: false, mushPlaceDecor: null, mushEraseMode: false, mushDragItem: null, pearlClams: [],
   mushMachines: { 1: { level: 1, x: 205, y: 262, lastCollectAt: 0 }, 2: { level: 1, x: 205, y: 262, lastCollectAt: 0 } }, hoverMushMachine: false,
   roomFireflies: [], fireflyEggSec: 8, fireflyCount: 452,
-  alchemyFlowers: { fire: 0, water: 0, sea: 0 },
   goatBlessed: false,
   onlineVisitor: { active: false, phase: "idle", x: 960, targetX: 615, timer: 4, name: FRIENDS[1].name, sprite: FRIENDS[1].sprite, greet: "Vườn nhà bạn đẹp quá!" },
   forestTrees: [

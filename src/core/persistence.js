@@ -4,7 +4,7 @@
 const BASE_SAVE_KEY='kvtm_save_v13';
 let SAVE_KEY=BASE_SAVE_KEY, BACKUP_KEY=SAVE_KEY+'_backup';
 let activeSaveProfileId='local', legacyMigrationAllowed=true;
-const SAVE_FIELDS=['level','exp','expNext','gold','clover','xu','arenaScore','netEnergy','twilightSec','kingdomBoostActive','floor20Unlocked','cloudProgress','houseStyle','bgTheme','houseTint','inventory','floors','monkeys','friendGardens','friendActions','twilightSlots','kingdomStars','kingdomFairy','mushroomSlots','mushroomFloor2','mushroomDecors','pearlClams','greenhouseSlots','mushMachines','roomFireflies','fireflyEggSec','fireflyCount','alchemyFlowers','goatBlessed','xmasGiftClaimed','mineReadyAt','mineCart','forestTrees','ores','flyingGifts','battle','droppedCoins','butterflies','stats','questsClaimed','redeemedCodes','wheelFreeLeft','questRound','autoCtrl','personalSkills','expedition','daily','map','floorBottom','mushroomFloor','activeTab','forestBoss','lastBugSpawnAt','toolMult','career'];
+const SAVE_FIELDS=['level','exp','expNext','gold','clover','xu','arenaScore','netEnergy','twilightSec','kingdomBoostActive','floor20Unlocked','cloudProgress','houseStyle','bgTheme','houseTint','inventory','floors','monkeys','friendGardens','friendActions','twilightSlots','kingdomStars','kingdomFairy','mushroomSlots','mushroomFloor2','mushroomDecors','pearlClams','mushMachines','roomFireflies','fireflyEggSec','fireflyCount','goatBlessed','xmasGiftClaimed','mineReadyAt','mineCart','forestTrees','ores','flyingGifts','battle','droppedCoins','butterflies','stats','questsClaimed','redeemedCodes','wheelFreeLeft','questRound','autoCtrl','personalSkills','expedition','daily','map','floorBottom','mushroomFloor','activeTab','forestBoss','lastBugSpawnAt','toolMult','career'];
 let saveReady=false, lastSavePayload='', saveWarningShown=false, saveBlocked=false, saveSource=null, lastSavedRaw=null, saveQueued=false, lastSaveAt=0, lastSaveError='', restoredFromBackup=false;
 function setSaveProfile(profile){
  const provider=profile?.provider||'local';
@@ -56,7 +56,7 @@ function validSave(o){
  if(s.level<1||!Number.isInteger(s.level)||s.expNext<1||!s.inventory||!s.floors||!s.mushMachines)return false;
  if(!Object.values(s.inventory).every(n=>Number.isSafeInteger(n)&&n>=0))return false;
  if(!Array.from({length:20},(_,i)=>s.floors[i+1]).every(a=>Array.isArray(a)&&a.length===9&&a.every(x=>x&&(!x.pot||POTS[x.pot])&&(!x.seed||SEEDS[x.seed]))))return false;
- for(const k of ['twilightSlots','mushroomSlots','mushroomFloor2','pearlClams','greenhouseSlots','forestTrees','droppedCoins'])if(!Array.isArray(s[k]))return false;
+ for(const k of ['twilightSlots','mushroomSlots','mushroomFloor2','pearlClams','forestTrees','droppedCoins'])if(!Array.isArray(s[k]))return false;
  if(![1,2].every(f=>Number.isInteger(s.mushMachines[f]?.level)&&s.mushMachines[f].level>=1&&s.mushMachines[f].level<=5))return false;
  if(!Array.isArray(s.battle?.allies)||s.battle.allies.length!==5||!Array.isArray(s.battle?.bag)||!Array.isArray(s.battle?.enemies))return false;
  if(!s.stats||!s.personalSkills||!s.expedition||!s.autoCtrl||!s.monkeys||!s.friendGardens)return false;
@@ -78,7 +78,7 @@ function validSave(o){
   if(!s.droppedCoins.every(c=>c&&uint(c.value)&&finite(c.x)&&finite(c.y)&&finite(c.age)))return false;
   if(!s.pearlClams.every(c=>c&&finite(c.readyAt))||!s.forestTrees.every(t=>t&&finite(t.regrowAt)&&finite(t.hp)))return false;
   const validSlot=x=>x&&(!x.seed||SEEDS[x.seed]&&finite(x.plantedAt))&&(!x.pot||POTS[x.pot]);
-  if(![...Object.values(s.floors).flat(),...s.twilightSlots,...s.mushroomSlots,...s.mushroomFloor2,...s.greenhouseSlots].every(validSlot))return false;
+  if(![...Object.values(s.floors).flat(),...s.twilightSlots,...s.mushroomSlots,...s.mushroomFloor2].every(validSlot))return false;
   const validBug=b=>b===null||b===undefined||(typeof b==='string'&&CARE_ITEMS[b]?.type==='bug');
   const validMark=v=>v===undefined||typeof v==='boolean';
   const validFriendSlot=x=>validSlot(x)&&validBug(x.bug)&&validMark(x.wateredByMe)&&validMark(x.stolenByMe);
@@ -116,7 +116,7 @@ function restoreProgress(){
  // Old v3 stores only a few demo scalars. Keep untouched; start R8 career intentionally.
  STATE.stats.cropHarvested??=STATE.stats.harvested||0;STATE.stats.watered??=0;STATE.stats.fertilized??=0;repairCloudProgress();repairCareer();farmBook();refreshStarLabels();
  if(STATE.map!=="ground"&&STATE.map!=="clouds"&&STATE.level<(MAP_LEVELS[STATE.map]||1))STATE.map="ground";
- if(STATE.map==="mushroom")STATE.mushroomFloor=Math.max(1,Math.min(STATE.mushroomFloor||1,maxMushroomFloor()));
+ if(STATE.map==="mushroom"){if(STATE.mushroomFloor>=5)STATE.mushroomFloor=4;STATE.mushroomFloor=Math.max(1,Math.min(STATE.mushroomFloor||1,maxMushroomFloor()));}
  STATE.floorBottom=Math.max(1,Math.min(STATE.floorBottom,maxCloudFloor()));
  syncDaily();settlePendingCoins(Date.now(),true);saveReady=true;writeProgress();
  window.addEventListener('storage',e=>{if(e.key===SAVE_KEY&&e.newValue!==lastSavedRaw){saveBlocked=true;showToast('Tab khác đã lưu game. Tải lại trước khi tiếp tục.');}});

@@ -22,7 +22,7 @@ function assignStaticIcons() {
 }
 
 function loadingBackgroundKey() {
-  const mushBg = STATE.mushroomFloor === 3 ? "bg_pearl_lagoon" : STATE.mushroomFloor === 4 ? "bg_mushroom_greenhouse" : STATE.mushroomFloor === 5 ? "bg_firefly_house" : "bg_mushroom";
+  const mushBg = STATE.mushroomFloor === 3 ? "bg_pearl_lagoon" : STATE.mushroomFloor === 4 ? "bg_firefly_house" : "bg_mushroom";
   const groundBg = { winter: "bg_winter", lakeside: "bg_lakeside_night", spring: "bg_spring_meadow", twilight: "bg_twilight" }[STATE.bgTheme] || "bg_winter";
   const cloudBg = { winter: (STATE.floorBottom >= 17 ? "bg_sky_night_hd" : "bg_sky"), lakeside: "bg_sky_night_hd", spring: "bg_sky_spring_hd", twilight: "bg_twilight" }[STATE.bgTheme] || "bg_sky";
   return { ground: groundBg, clouds: cloudBg, twilight: "bg_twilight", arena: "bg_arena", mushroom: mushBg, forest: "bg_wood_forest", mine: "bg_gold_mine" }[STATE.map] || groundBg;
@@ -42,7 +42,7 @@ function criticalAssetKeys() {
     ground: ["bean_", "bldg_", "house_", "char_", "npc_", "pet_", "vfx_", "cloud_", "ico_", "flw_", "crop_", "pot_"],
     clouds: ["cloud_", "bean_", "bird_", "bf_", "pf_", "pet_", "pot_", "flw_", "crop_", "bug_", "vfx_", "ico_", "sign_"],
     twilight: ["tw_", "cloud_", "pot_", "flw_", "crop_", "butterfly", "char_fairy", "vfx_", "ico_"],
-    mushroom: ["mush_", "pot_", "flw_", "crop_", "firefly_", "clam_", "material_", "vfx_", "ico_"],
+    mushroom: ["mush_", "pot_", "flw_", "crop_", "firefly_", "clam_", "vfx_", "ico_"],
     arena: ["arena_", "warrior_", "gear_", "char_", "enemy_", "vfx_", "ico_"],
     forest: ["tree_", "npc_dryad", "boss_", "char_", "gear_", "vfx_", "ico_"],
     mine: ["mine_", "miner_", "ore_", "vfx_", "ico_"]

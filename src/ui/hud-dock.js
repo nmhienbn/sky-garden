@@ -56,8 +56,7 @@ function updateHUD() {
       1: "Rừng Nấm Đêm • Tầng 1: Vườn Hoa Quái Vật (12 Chậu)",
       2: "Rừng Nấm Đêm • Tầng 2: Suối Nguồn Sinh Lực",
       3: "Rừng Nấm Đêm • Tầng 3: Hồ Sò Ngọc Trai (Thu hoạch EXP & Phân Bón)",
-      4: "Rừng Nấm Đêm • Tầng 4: Hang Hoa Nguyên Liệu (Hỏa / Thủy / Hải Sinh)",
-      5: "Rừng Nấm Đêm • Tầng 5: Ngôi Nhà Đom Đóm (Dùng Vợt bắt Đom Đóm!)"
+      4: "Rừng Nấm Đêm • Tầng 4: Ngôi Nhà Đom Đóm (Dùng Vợt bắt Đom Đóm!)"
     })[STATE.mushroomFloor] || "Rừng Nấm Đêm" 
   };
   document.getElementById("top-banner").textContent = mapBanner[STATE.map] || "";
@@ -65,7 +64,7 @@ function updateHUD() {
   document.getElementById("arena-overlay").classList.toggle("hidden", STATE.map !== "arena");
   if (STATE.map !== "arena") { const cm = document.getElementById("arena-chest-menu"); if (cm) cm.classList.add("hidden"); }
   document.getElementById("chip-twilight-timer").classList.toggle("hidden", STATE.map !== "twilight");
-  document.getElementById("chip-twilight-net").classList.toggle("hidden", !(STATE.map === "twilight" || (STATE.map === "mushroom" && STATE.mushroomFloor === 5)));
+  document.getElementById("chip-twilight-net").classList.toggle("hidden", !(STATE.map === "twilight" || (STATE.map === "mushroom" && STATE.mushroomFloor === 4)));
   document.getElementById("chip-mush-heart").classList.toggle("hidden", STATE.map !== "mushroom");
   document.getElementById("chip-mush-book").classList.toggle("hidden", STATE.map !== "mushroom");
   const mBar = document.getElementById("mushroom-floor-bar");

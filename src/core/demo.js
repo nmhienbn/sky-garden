@@ -28,7 +28,6 @@ function initDemoProfile() {
     xmasGiftClaimed: false,
     goatBlessed: true,
     ores: { copper: 9999, silver: 9999, gold: 9999 },
-    alchemyFlowers: { fire: 99, water: 99, sea: 99 },
     personalSkills: { expLv: 10, goldLv: 10, timeLv: 10, rateLv: 10, points: 100 },
     expedition: { tickets: 99, freeLeft: 3, cleared: Object.fromEntries(EXPEDITION_STAGES.map(st => [st.id, 5])) }
   });

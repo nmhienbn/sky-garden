@@ -128,7 +128,7 @@ R17a added no file under `assets/`. It reused four already registered sprites; t
 | `pot_square_gold` | `assets/pots/sprites/pot_square_gold.webp` | `5267e5a2ba7ac92cc106b130a2acdb38c85c6b677f3058f47945af147462c23c` |
 | `pot_artemis_classic` | `assets/pots/sprites/pot_artemis_classic.webp` | `d96562c697373066c8646c814f22d7a790c0f0dc2e804ad7f35b362c7024e34d` |
 
-The visual-researcher inspected these exact paths. The two plants have bottom-centred roots; the gold pot has an isometric square soil face and Artemis Classic has a concave crescent scoop. R17a uses single-point render-space anchor approximations and records gameplay-scale inspection in `docs/R17_VALIDATION.md`; it does not claim that one point describes the whole opening. Names, IDs, balance and alchemy mappings are **remake-design**.
+The visual-researcher inspected these exact paths. The two plants have bottom-centred roots; the gold pot has an isometric square soil face and Artemis Classic has a concave crescent scoop. R17a uses single-point render-space anchor approximations and records gameplay-scale inspection in `docs/R17_VALIDATION.md`; it does not claim that one point describes the whole opening. Names, IDs and balance are **remake-design**.
 
 ### Hugging Face experiment — rejected output, not a shipped asset
 

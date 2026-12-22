@@ -2,11 +2,12 @@
 
 Chạy `RUN_GAME.bat` và mở http://127.0.0.1:8788/. Bản `dist/KVTM.html` đã được build lại với R17a. Không có khóa lưu hay phiên bản save mới.
 
-- Thêm **Cúc Vạn Thọ** (mở cấp 6) và **Củ Cải Tinh Nghịch** (cấp 11): mua hạt, trồng, chăm sóc, thu hoạch, bộ sưu tập, vườn bạn bè và nhà kính đều dùng chung các đường gameplay hiện có. Cúc Vạn Thọ cho Hoa Hỏa Sinh; Củ Cải cho Hoa Thủy Sinh.
+- Thêm **Cúc Vạn Thọ** (mở cấp 6) và **Củ Cải Tinh Nghịch** (cấp 11): mua hạt, trồng, chăm sóc, thu hoạch, bộ sưu tập và vườn bạn bè đều dùng chung các đường gameplay hiện có.
 - Thêm **Chậu Hoàng Kim Thạch 5★** (cấp 135) và **Chậu Artemis Cổ Điển 5★** (cấp 140) vào cuối chuỗi ép chậu, không đổi chỉ số các chậu cũ. Cả hai có shop, mốc nâng cấp, set bonus và hiệu ứng R5.
-- Tên, giá, thời gian, chỉ số và ánh xạ luyện hoa đều là **thiết kế remake**, không phải bảng dữ liệu VNG đã khôi phục. Bốn sprite đều là asset đã đăng ký từ trước; 438 tệp asset giữ nguyên byte, không thêm art AI hay ảnh cắt từ tư liệu nghiên cứu.
+- Tên, giá, thời gian và chỉ số đều là **thiết kế remake**, không phải bảng dữ liệu VNG đã khôi phục. Bốn sprite đều là asset đã đăng ký từ trước; 438 tệp asset giữ nguyên byte, không thêm art AI hay ảnh cắt từ tư liệu nghiên cứu.
 - Sửa thêm lỗi farm book: trang **Hoa** đủ 5 dòng nay hiển thị trọn phân trang và hai nút **Đúc chậu / Hồ sơ**, không bị đẩy xuống dưới vùng nhìn thấy.
-- Kiểm tra ngày 2026-12-22: 9 suite Node PASS (408 assertion), `verify.py` PASS 438 tệp / 483 tham chiếu, và 9 browser fixture PASS trên bản build mới, gồm shop/gameplay/nhà kính/farm book R17, native HTTP reload, phục hồi save hỏng và đóng/mở lại Chromium.
+- Tách toàn bộ **nhà kính / Hang Hoa Nguyên Liệu** sang nhánh `feature/hang-hoa-nguyen-lieu`. Trên `dev`, Rừng Nấm còn 4 khu và **Nhà Đom Đóm chuyển từ khu 5 sang khu 4**. Save cũ vẫn đọc được: bản có dữ liệu nhà kính được đưa vào `_backup` trước khi save mới bỏ các field này.
+- Kiểm tra ngày 2026-12-22: 9 suite Node PASS (411 assertion), `verify.py` PASS 438 tệp / 483 tham chiếu, và 9 browser fixture PASS trên bản build mới, gồm shop/gameplay/farm book R17, kiểm tra tách nhà kính, native HTTP reload, phục hồi save hỏng và đóng/mở lại Chromium.
 - Thử nghiệm `segmind/tiny-sd` trên CPU đã tạo một ảnh tạm nhưng bị loại sau khi xem: không phải hoa cúc, nền trắng không alpha và không đạt chất lượng sprite. Công cụ SVG procedural chỉ là phương án dự phòng, chưa có ảnh nào được đưa vào game.
 - Tên phase: đây là **R17a**, lát cắt nội dung lấy từ lộ trình R18. Phần thiết bị/chiến đấu R17 cũ vẫn mở với tên **R17b**. Chi tiết: `docs/R17_VALIDATION.md`.
 

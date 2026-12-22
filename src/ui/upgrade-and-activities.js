@@ -823,7 +823,7 @@ function openProfileModal() {
   const go=(map,floor)=>{STATE.visitingFriend=null;STATE.map=map;if(map==='clouds')STATE.floorBottom=floor;if(map==='mushroom')STATE.mushroomFloor=floor;closeModal();updateHUD();renderDock();};
   const arenaButton=document.getElementById('account-arena');if(arenaButton)arenaButton.onclick=()=>go('arena',1);
   const cloudsButton=document.getElementById('account-clouds');if(cloudsButton)cloudsButton.onclick=()=>go('clouds',19);
-  const fireflyButton=document.getElementById('account-firefly');if(fireflyButton)fireflyButton.onclick=()=>go('mushroom',5);
+  const fireflyButton=document.getElementById('account-firefly');if(fireflyButton)fireflyButton.onclick=()=>go('mushroom',4);
   const resetButton=document.getElementById('account-reset');if(resetButton)resetButton.onclick=()=>{if(confirm('Đặt lại toàn bộ dữ liệu Demo về trạng thái đầy đủ tính năng ban đầu? Hồ sơ Offline/Google không bị ảnh hưởng.'))resetDemoProfile();};
 }
 

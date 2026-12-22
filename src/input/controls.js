@@ -41,8 +41,8 @@ function bindControls() {
     } else if (STATE.map === "twilight") {
       STATE.map = "clouds"; STATE.floorBottom = Math.max(1,Math.min(19,maxCloudFloor()-1));
     } else if (STATE.map === "mushroom") {
-      if (STATE.mushroomFloor < 5) {if(canEnterMushroomFloor(STATE.mushroomFloor+1))STATE.mushroomFloor++;}
-      else showToast("Bạn đang ở khu sâu nhất của Rừng Nấm Đêm (Khu 5)!");
+      if (STATE.mushroomFloor < 4) {if(canEnterMushroomFloor(STATE.mushroomFloor+1))STATE.mushroomFloor++;}
+      else showToast("Bạn đang ở khu sâu nhất của Rừng Nấm Đêm (Khu 4)!");
     }
     updateHUD();
   };

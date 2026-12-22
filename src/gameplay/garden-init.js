@@ -104,18 +104,6 @@ function initGardens() {
     x, y, readyAt: i < 7 ? 0 : now + 9000
   }));
 
-  const ghCoords = [];
-  for (let r = 0; r < 4; r++) {
-    for (let c = 0; c < 4; c++) {
-      ghCoords.push([215 + c * 155 + (r % 2) * 32, 235 + r * 72]);
-    }
-  }
-  const ghSeeds = ["crop_monster", "flw_jelly", "flw_coral", "flw_marigold", "flw_radish"];
-  STATE.greenhouseSlots = ghCoords.map(([x, y], i) => ({
-    x, y, seed: ghSeeds[i % ghSeeds.length],
-    plantedAt: i % 4 === 0 ? now - 2000 : now - 60000, watered: true, fertBoost: 0
-  }));
-
   STATE.roomFireflies = Array.from({ length: 6 }, (_, i) => ({
     x: 250 + i * 90, y: 210 + (i % 3) * 80,
     baseX: 250 + i * 90, baseY: 210 + (i % 3) * 80,

@@ -4,7 +4,7 @@ const FARM_CARE=Object.freeze({flw_purple:[.75,.80],flw_pink:[.70,.82],flw_snow:
 function cropCare(id){const [dry,pest]=FARM_CARE[id]||[.75,.8];return {dry,pest};}
 function ownedGrowingAreas(){const a=[];for(let f=1;f<=maxCloudFloor();f++)a.push({map:'clouds',floor:f,slots:STATE.floors[f]||[]});if(STATE.level>=5)a.push({map:'mushroom',floor:1,slots:STATE.mushroomSlots});if(STATE.level>=10)a.push({map:'mushroom',floor:2,slots:STATE.mushroomFloor2});if(STATE.level>=15)a.push({map:'twilight',floor:1,slots:STATE.twilightSlots});return a;}
 function ownedPlot(slot){if(!slot||STATE.visitingFriend)return null;return ownedGrowingAreas().find(a=>a.slots.includes(slot))||null;}
-function syncCropRates(){if(typeof getGrowthProgress!=='function')return;for(const a of ownedGrowingAreas())for(const s of a.slots)if(s.seed)getGrowthProgress(s);for(const s of STATE.greenhouseSlots||[])if(s.seed)getGrowthProgress(s);}
+function syncCropRates(){if(typeof getGrowthProgress!=='function')return;for(const a of ownedGrowingAreas())for(const s of a.slots)if(s.seed)getGrowthProgress(s);}
 function farmBook(){return STATE.career.farming??={harvests:{},forged:{},upgradeAttempts:0};}
 function recordCropHarvest(id){const b=farmBook();b.harvests[id]=(b.harvests[id]||0)+1;}
 function potOwnedCount(id){return (STATE.inventory[id]||0)+[...Object.values(STATE.floors).flat(),...STATE.mushroomSlots,...STATE.mushroomFloor2,...STATE.twilightSlots].filter(s=>s.pot===id).length;}

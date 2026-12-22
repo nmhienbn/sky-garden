@@ -302,27 +302,6 @@ function harvestPearlClam(cl) {
   return true;
 }
 
-const GREENHOUSE_ALCHEMY = {
-  crop_monster: { key: "fire", label: "Hoa Hỏa Sinh", color: "#ff9e7d", sprite: "material_fire" },
-  flw_marigold: { key: "fire", label: "Hoa Hỏa Sinh", color: "#ff9e7d", sprite: "material_fire" },
-  flw_jelly: { key: "water", label: "Hoa Thủy Sinh", color: "#7dd3fc", sprite: "material_water" },
-  flw_radish: { key: "water", label: "Hoa Thủy Sinh", color: "#7dd3fc", sprite: "material_water" },
-  flw_coral: { key: "sea", label: "Hoa Hải Sinh", color: "#a7f3d0", sprite: "material_sea" }
-};
-function harvestGreenhouseSlot(s) {
-  if (!s.seed || getGrowthProgress(s) < 1) return false;
-  const qty = 1 + Math.floor(Math.random() * 3);
-  const meta = GREENHOUSE_ALCHEMY[s.seed] || GREENHOUSE_ALCHEMY.flw_coral;
-  STATE.alchemyFlowers[meta.key] += qty;
-  STATE.gold += 1500 * qty;
-  STATE.stats.harvested++;
-  s.plantedAt = Date.now(); s.watered = true; s.fertBoost = 0;
-  SFX.harvest(); addBurst(s.x, s.y - 24);
-  addFloatText(s.x, s.y - 42, `+${qty} ${meta.label}`, meta.color);
-  gainExp(220); updateHUD();
-  return true;
-}
-
 function harvestAllCurrentMap() {
   if(STATE.visitingFriend){showToast("Không thể thu hoạch hàng loạt vườn bạn.");return;}
   let count = 0;
@@ -343,8 +322,6 @@ function harvestAllCurrentMap() {
         if (now >= cl.readyAt) { harvestPearlClam(cl); count++; }
       });
     } else if (STATE.mushroomFloor === 4) {
-      STATE.greenhouseSlots.forEach(s => { if (harvestGreenhouseSlot(s)) count++; });
-    } else if (STATE.mushroomFloor === 5) {
       showToast("Tại Ngôi Nhà Đom Đóm hãy cầm Vợt Bắt Bọ để tự tay bắt Đom Đóm nhé!");
       return;
     }

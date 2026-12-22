@@ -77,14 +77,14 @@ with sync_playwright() as w:
     screenshot(p, "KVTM_R17_Crop_Info.png")
     print("PASS R17 plants render in gameplay and crop info", flush=True)
 
-    p.evaluate("""()=>{closeModal();STATE.map='mushroom';STATE.mushroomFloor=4;
-      for(const s of STATE.greenhouseSlots){s.plantedAt=0;s.watered=true;s.fertBoost=1;}
-      updateHUD();renderDock();}""")
+    p.evaluate("closeModal();STATE.map='mushroom';STATE.mushroomFloor=4;updateHUD();renderDock()")
     p.wait_for_timeout(700)
-    assert p.evaluate("STATE.greenhouseSlots.every(s=>GREENHOUSE_ALCHEMY[s.seed])")
-    assert p.evaluate("GREENHOUSE_ALCHEMY.flw_marigold.sprite==='material_fire'&&GREENHOUSE_ALCHEMY.flw_radish.sprite==='material_water'")
-    screenshot(p, "KVTM_R17_Greenhouse_Alchemy.png")
-    print("PASS R17 greenhouse rotation and alchemy sprite mapping", flush=True)
+    assert p.evaluate("typeof STATE.greenhouseSlots==='undefined'&&typeof STATE.alchemyFlowers==='undefined'&&typeof GREENHOUSE_ALCHEMY==='undefined'")
+    assert p.evaluate("MUSH_FLOOR_LEVELS.join(',')==='0,5,10,20,40'&&maxMushroomFloor()===4")
+    assert p.evaluate("document.querySelectorAll('.mush-zbtn').length===4&&document.querySelector('[data-mfloor=\"4\"]').textContent.includes('Nhà Đom Đóm')")
+    assert p.evaluate("imageReady(IMAGES.bg_firefly_house)")
+    screenshot(p, "KVTM_R17_Firefly_Floor4.png")
+    print("PASS R17 greenhouse extraction and four-zone mushroom navigation", flush=True)
 
     p.evaluate("openFarmBookModal('flowers',2)")
     flower_text = p.locator("#modal-box").inner_text()

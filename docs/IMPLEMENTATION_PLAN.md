@@ -1,6 +1,6 @@
 # KVTM Implementation Plan (after R13)
 
-Status: updated 2026-12-22. **R14, R15, the narrow R16a correctness slice and the R17a additive content batch are implemented and validated** (atop the committed **R13 Advanced Farming** baseline `1a24325`; see git history for the later phase commits). Broader R16 social-provider/expedition work remains open, and the original R17 equipment/combat scope is now labelled **R17b**. See `docs/R14_VALIDATION.md` through `docs/R17_VALIDATION.md` for exact observed results and limitations. `dist/KVTM.html` has been rebuilt with R17a. Re-check `git status --short` before starting because other agents may be editing the tree.
+Status: updated 2026-12-22. **R14, R15, the narrow R16a correctness slice and the R17a additive content batch are implemented and validated** (atop the committed **R13 Advanced Farming** baseline `1a24325`; see git history for the later phase commits). Broader R16 social-provider/expedition work remains open, and the original R17 equipment/combat scope is now labelled **R17b**. See `docs/R14_VALIDATION.md` through `docs/R17_VALIDATION.md` for exact observed results and limitations. `dist/KVTM.html` has been rebuilt with R17a. The legacy greenhouse was extracted to `feature/hang-hoa-nguyen-lieu`; `dev` now has four mushroom zones and no greenhouse state. Re-check `git status --short` before starting because other agents may be editing the tree.
 
 Sections 2–3 below are the **historical R13 baseline and gap snapshot**, not the current state. Section 4 records phase targets and current status; §5 retains implementation guidance. If code and this plan differ, code is the current state and this document is the target.
 
@@ -158,10 +158,11 @@ Acceptance for full R16: no hardcoded social numbers leak into UI; friend/leader
 
 Implemented and validated on 2026-12-22:
 
-- `flw_marigold` (level 6) and `flw_radish` (level 11) are integrated through seed purchase, care, growth, harvest, farm book, friend gardens and greenhouse alchemy.
+- `flw_marigold` (level 6) and `flw_radish` (level 11) are integrated through seed purchase, care, growth, harvest, farm book and friend gardens.
 - `pot_square_gold` (level 135) and `pot_artemis_classic` (level 140) are appended after `pot_hermes`, preserving every existing chain index, with shop/upgrade/set-bonus/R5 integration.
-- All names/numbers and pool/alchemy mappings are **remake-design**. The four reused sprites remain byte-identical; no generated or research-derived art shipped.
-- Node, asset, build and Chromium coverage includes save/reload and a farm-book overflow regression. Exact values and observed outputs: `docs/R17_VALIDATION.md`.
+- All names/numbers and pool choices are **remake-design**. The four reused sprites remain byte-identical; no generated or research-derived art shipped.
+- The legacy greenhouse/Hang Hoa Nguyên Liệu system was **removed from `dev`** and preserved on `feature/hang-hoa-nguyen-lieu`. No research evidence established it as an original-web feature. Mushroom navigation now has four zones; the firefly house moved from zone 5 to zone 4. Old saves are accepted, backed up and rewritten without the greenhouse fields.
+- Node, asset, build and Chromium coverage includes save/reload, save-backup/floor migration and a farm-book overflow regression. Exact values and observed outputs: `docs/R17_VALIDATION.md`.
 
 Remaining R18 scope is the broader expansion (more content, events, NPCs/story and any newly authorised additive art), not a claim that the whole content roadmap is complete.
 
@@ -259,7 +260,7 @@ Rules:
 ### 5.3 Local Demo vs normal career (R14)
 
 - **Normal career (Offline, and Google-labelled local profile):** fresh start via `initCareer()`: level 1, 0 EXP, 6,000 gold, 0 clover/Xu, 3 planted `flw_purple` in floor 1 + 3 spare `pot_clay`, starter stock (`flw_purple` 8, `flw_pink` 4, `fert_1` 1, watering can, bug net, banana, monkey), all floors/maps reset to career rules, daily round 1. Existing same-origin `kvtm_save_v13` career is restored for Offline; Google-labelled profiles start empty (no silent copy from Offline).
-- **Demo profile (`initDemoProfile()`):** deterministic full-feature fixture layered on `initCareer()`: level 500, 999,999,999 gold, 999,999 clover, 9,999 Xu, arena score 5000, net energy 999, 3600 s kingdom boost, floor 20 unlocked, 999 fireflies, ores/alchemy materials/skills filled, 99 of each catalog inventory, cloud progress highest 20 / rainbow 5, all 20 floors populated with varied pots/crops, expedition stages cleared 5 with 99 tickets, etc. It is a test/fixture, **not** a recovered VNG account or economy model, has no legacy migration, and is isolated under the Demo key. It is reset only via the Demo reset action (deletes Demo save and returns to gate).
+- **Demo profile (`initDemoProfile()`):** deterministic full-feature fixture layered on `initCareer()`: level 500, 999,999,999 gold, 999,999 clover, 9,999 Xu, arena score 5000, net energy 999, 3600 s kingdom boost, floor 20 unlocked, 999 fireflies, ores/skills filled, 99 of each catalog inventory, cloud progress highest 20 / rainbow 5, all 20 floors populated with varied pots/crops, expedition stages cleared 5 with 99 tickets, etc. It is a test/fixture, **not** a recovered VNG account or economy model, has no legacy migration, and is isolated under the Demo key. It is reset only via the Demo reset action (deletes Demo save and returns to gate).
 - UI must label profile kind (DEMO / OFFLINE / GOOGLE) and explain isolation on the gate's footnote/help text. Never let Demo completion/rewards affect normal career or leaderboard claims as if real.
 
 ### 5.4 Arena repair (R14)

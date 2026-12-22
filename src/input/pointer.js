@@ -46,11 +46,6 @@ function findSlotAt(x, y) {
         const cl = STATE.pearlClams[i];
         if (Math.hypot(x - cl.x, y - cl.y) < 46) return { key: `cl_${i}`, clam: cl, x: cl.x, y: cl.y, isClam: true };
       }
-    } else if (STATE.mushroomFloor === 4) {
-      for (let i = 0; i < STATE.greenhouseSlots.length; i++) {
-        const s = STATE.greenhouseSlots[i];
-        if (Math.hypot(x - s.x, y - (s.y - 8)) < 40) return { key: `gh_${i}`, slot: s, x: s.x, y: s.y, allowPot: false, allowDecor: false, isGreenhouse: true };
-      }
     }
   }
   return null;
@@ -112,8 +107,8 @@ gameShell.addEventListener("mousemove", e => {
       STATE.mushDragItem.item.y = Math.max(185, Math.min(468, Math.round(y)));
       return;
     }
-    // Catching live Fireflies in Mushroom Zone 5 (Ngôi Nhà Đom Đóm) with Bug Net!
-    if (STATE.map === "mushroom" && STATE.mushroomFloor === 5 && STATE.selectedTool && STATE.selectedTool.type === "bug_net" && STATE.isPointerDown) {
+    // Catching live Fireflies in Mushroom Zone 4 (Ngôi Nhà Đom Đóm) with Bug Net!
+    if (STATE.map === "mushroom" && STATE.mushroomFloor === 4 && STATE.selectedTool && STATE.selectedTool.type === "bug_net" && STATE.isPointerDown) {
       for (let i = STATE.roomFireflies.length - 1; i >= 0; i--) {
         const f = STATE.roomFireflies[i];
         if (STATE.netEnergy>0 && Math.hypot(x - f.x, y - f.y) < 32) {
@@ -135,7 +130,7 @@ gameShell.addEventListener("mousemove", e => {
         }
       });
     }
-    // CLICK-AND-HOLD DRAG SWEEP: glide across pots / greenhouse / clams (strictly obeys equipped tool!)
+    // CLICK-AND-HOLD DRAG SWEEP: glide across pots / clams (strictly obeys equipped tool!)
     if (STATE.isPointerDown && STATE.map === "mushroom" && STATE.mushroomFloor === 3 && !STATE.selectedTool) {
       for (const cl of STATE.pearlClams) {
         if (Date.now() >= cl.readyAt && Math.hypot(x - cl.x, y - cl.y) < 42) harvestPearlClam(cl);
@@ -148,13 +143,7 @@ gameShell.addEventListener("mousemove", e => {
     }
     if (STATE.isPointerDown && hit && !hit.isClam && STATE.lastSweptKey !== hit.key) {
       STATE.lastSweptKey = hit.key;
-      if (hit.isGreenhouse) {
-        if (!STATE.selectedTool) {
-          if (getGrowthProgress(hit.slot) >= 1) harvestGreenhouseSlot(hit.slot);
-        } else if (STATE.selectedTool.type === "water" || STATE.selectedTool.type === "fert") {
-          interactWithSlot(hit.slot, hit.x, hit.y, false, false, null, true);
-        }
-      } else if (!STATE.movingDecor && !STATE.movingPot && !hit.isDecorHover) {
+      if (!STATE.movingDecor && !STATE.movingPot && !hit.isDecorHover) {
         interactWithSlot(hit.slot, hit.x, hit.y, hit.allowPot, hit.allowDecor, hit.fNum, true);
       }
     }
@@ -384,7 +373,7 @@ gameShell.addEventListener("mousedown", e => {
         }
       }
     }
-    if (STATE.map === "mushroom" && STATE.mushroomFloor === 5) {
+    if (STATE.map === "mushroom" && STATE.mushroomFloor === 4) {
       if (STATE.selectedTool && STATE.selectedTool.type === "bug_net") {
         addCareAnim("net", x, y);
         for (let i = STATE.roomFireflies.length - 1; i >= 0; i--) {
@@ -436,21 +425,7 @@ gameShell.addEventListener("mousedown", e => {
     const hit = findSlotAt(x, y);
     if (hit && !hit.isClam) {
       STATE.lastSweptKey = hit.key;
-      if (hit.isGreenhouse) {
-        if (!STATE.selectedTool) {
-          if (getGrowthProgress(hit.slot) >= 1) harvestGreenhouseSlot(hit.slot);
-          else {
-            const rem = Math.max(1, Math.ceil(getEffectiveGrowSec(hit.slot) * (1 - getGrowthProgress(hit.slot))));
-            showToast(`${SEEDS[hit.slot.seed]?.name || "Hoa nguyên liệu"} đang lớn... còn ${rem} giây (dùng Bình Tưới hoặc Phân Bón để lớn nhanh!).`);
-          }
-        } else if (STATE.selectedTool.type === "water" || STATE.selectedTool.type === "fert") {
-          interactWithSlot(hit.slot, hit.x, hit.y, false, false, null);
-        } else if (STATE.selectedTool.type === "shovel") {
-          showToast("Chậu Hoa Nguyên Liệu tự động gieo lại sau khi thu hoạch — không thể nhổ hoặc dùng xẻng thu hoạch!");
-        } else {
-          showToast("Tại Hang Hoa Nguyên Liệu: dùng Tay Không để hái hoa chín, Bình Tưới hoặc Phân Bón để cây lớn nhanh!");
-        }
-      } else if (STATE.movingDecor && STATE.map === "clouds" && hit.allowDecor && hit.fNum < 20) {
+      if (STATE.movingDecor && STATE.map === "clouds" && hit.allowDecor && hit.fNum < 20) {
         const srcSlot = (STATE.floors[STATE.movingDecor.fNum] || [])[STATE.movingDecor.idx];
         const dy = (hit.decorY || 120) + 34;
         if (!srcSlot || !srcSlot.decor) {

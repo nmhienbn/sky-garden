@@ -82,7 +82,7 @@ function gameLoop(now) {
   syncCanvasSmoothing();
   ctx.clearRect(-20, -20, VW + 40, VH + 40);
 
-  const mushBg = STATE.mushroomFloor === 3 ? "bg_pearl_lagoon" : STATE.mushroomFloor === 4 ? "bg_mushroom_greenhouse" : STATE.mushroomFloor === 5 ? "bg_firefly_house" : "bg_mushroom";
+  const mushBg = STATE.mushroomFloor === 3 ? "bg_pearl_lagoon" : STATE.mushroomFloor === 4 ? "bg_firefly_house" : "bg_mushroom";
   const groundBg = { winter: "bg_winter", lakeside: "bg_lakeside_night", spring: "bg_spring_meadow", twilight: "bg_twilight" }[STATE.bgTheme] || "bg_winter";
   const cloudBg  = { winter: (STATE.floorBottom >= 17 ? "bg_sky_night_hd" : "bg_sky"), lakeside: "bg_sky_night_hd", spring: "bg_sky_spring_hd", twilight: "bg_twilight" }[STATE.bgTheme] || "bg_sky";
   const bgKey = { ground: groundBg, clouds: cloudBg, twilight: "bg_twilight", arena: "bg_arena", mushroom: mushBg, forest: "bg_wood_forest", mine: "bg_gold_mine" }[STATE.map];
@@ -1206,7 +1206,7 @@ function gameLoop(now) {
     // Rank plaque is rendered cleanly by the HTML .arena-plaque overlay
   }
 
-  // ===== MAP 5: RỪNG NẤM ĐÊM (ĐẦY ĐỦ 5 KHU / TẦNG ĐỘC LẬP!) =====
+  // ===== MAP 5: RỪNG NẤM ĐÊM (4 KHU / TẦNG ĐỘC LẬP) =====
   if (STATE.map === "mushroom") {
     const mf = STATE.mushroomFloor;
     if (mf === 1 || mf === 2) {
@@ -1376,24 +1376,6 @@ function gameLoop(now) {
         }
       });
     } else if (mf === 4) {
-      STATE.greenhouseSlots.forEach((s, i) => {
-        drawSprite("pot_square_gold", s.x, s.y + 8, 72, 62);
-        const prog = getGrowthProgress(s), bob = Math.sin(t * 3 + i) * 1.8;
-        if (prog < 0.45) drawSprite("flw_sprout", s.x, s.y - 12, 34, 34);
-        else if (prog < 1) drawSwayingPlant("flw_bud", s.x, s.y - 20, 44, 50, t, i * 0.8, 0.48, 0.065);
-        else {
-          drawSwayingPlant(GREENHOUSE_ALCHEMY[s.seed]?.sprite || SEEDS[s.seed].sprite, s.x, s.y - 26, 60, 66, t, i * 0.8, 0.56, 0.105);
-          drawSprite("ico_sickle_harvest", s.x + 18, s.y - 54 + bob, 24, 24);
-        }
-      });
-      ctx.save();
-      ctx.fillStyle = "rgba(8, 28, 56, 0.84)";
-      ctx.beginPath(); ctx.roundRect(198, 62, 340, 26, 99); ctx.fill();
-      ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.font = `800 11px ${FONT_FAM}`; ctx.textAlign = "center"; ctx.fillStyle = "#ffe854";
-      ctx.fillText(`Hỏa Sinh: ${STATE.alchemyFlowers.fire}  •  Thủy Sinh: ${STATE.alchemyFlowers.water}  •  Hải Sinh: ${STATE.alchemyFlowers.sea}`, 368, 79);
-      ctx.restore();
-    } else if (mf === 5) {
       const pulse = Math.round((0.9 + Math.sin(t * 3.2) * 0.1) * 100) / 100;
       ctx.save();
       const eg = cachedGradient(`firefly-egg-glow:${pulse}`, () => {
@@ -1821,7 +1803,7 @@ function gameLoop(now) {
   }
   // Draw hovered decor / pot / growing plant / clam info tooltip (1:1 image_265b48.png, image_265b64.png, image_265b6b.png)
   if (STATE.hoverSlot && (STATE.hoverSlot.slot || STATE.hoverSlot.clam)) {
-    const { x: hx, y: hy, slot, clam, isGreenhouse, isDecorHover, decorY } = STATE.hoverSlot;
+    const { x: hx, y: hy, slot, clam, isDecorHover, decorY } = STATE.hoverSlot;
     const fmtHMS = (sec) => {
       const s = Math.max(0, Math.ceil(sec));
       const hh = String(Math.floor(s / 3600)).padStart(2, "0");
@@ -1958,7 +1940,7 @@ function gameLoop(now) {
         drawDarkCard(hx, hy - 134, sd.name, 5, [
           { text: `-Đã chín! Nhấp tay không để hái`, col: "#8cff5c" },
           { text: `-Giá trị: +${fmt(sd.gold)} Vàng, +${sd.exp} EXP`, col: "#ffe854" },
-          { text: pot ? `-Chậu: ${pot.name}` : `-Chậu Hoa Nguyên Liệu`, col: "#e4f2ff" }
+          { text: pot ? `-Chậu: ${pot.name}` : `-Chậu: chưa có`, col: "#e4f2ff" }
         ]);
       }
     } else if (slot && slot.pot && POTS[slot.pot]) {

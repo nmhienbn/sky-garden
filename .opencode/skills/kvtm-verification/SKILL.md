@@ -27,7 +27,7 @@ $f = Get-ChildItem src -Recurse -Filter *.js; $bad = @($f | Where-Object { node 
 | `node tools/test-r14.cjs` | `PASS 73 R14 assertions` |
 | `node tools/test-r15.cjs` | `PASS 72 R15 assertions` |
 | `node tools/test-r16.cjs` | `PASS 45 R16 assertions` |
-| `node tools/test-r17.cjs` | `PASS 23 R17 assertions` |
+| `node tools/test-r17.cjs` | `PASS 26 R17 assertions` |
 
 Also run any newer `tools/test-r*.cjs`. No PASS line means failure. Counts may rise; a drop needs a documented reason. New behaviour gets new assertions in the current phase's suite.
 

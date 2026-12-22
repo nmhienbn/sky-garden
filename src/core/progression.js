@@ -35,7 +35,6 @@ function initCareer() {
  // Preserve map geometry but remove free high-tier pots and pre-grown harvests.
  for(const list of [STATE.twilightSlots,STATE.mushroomSlots,STATE.mushroomFloor2]) for(const s of list) Object.assign(s,{pot:null,seed:null,plantedAt:0,watered:false,fertBoost:0,bug:null});
  for(const cl of STATE.pearlClams) cl.readyAt=now+PROGRESSION.clamMs;
- for(const s of STATE.greenhouseSlots) Object.assign(s,{plantedAt:now,watered:false,fertBoost:0});
  STATE.roomFireflies=[]; STATE.mushroomDecors={1:[],2:[]}; STATE.lastBugSpawnAt=now;
  STATE.personalSkills={expLv:0,goldLv:0,timeLv:0,rateLv:0,points:0};
  STATE.expedition={tickets:0,freeLeft:3,cleared:{}};
@@ -84,9 +83,9 @@ function resolveExpedition(st,match,rng=Math.random){
  const result={stage:st.id,match,won,first,gold,exp,clover,maxHp,bossMax,turns};STATE.career.lastExpedition={...result,turns:undefined};writeProgress();return result;
 }
 
-const MUSH_FLOOR_LEVELS=[0,5,10,20,30,40];
+const MUSH_FLOOR_LEVELS=[0,5,10,20,40];
 function maxMushroomFloor(){return MUSH_FLOOR_LEVELS.reduce((m,l,i)=>STATE.level>=l?i:m,1);}
-function canEnterMushroomFloor(f){if(!Number.isInteger(f)||f<1||f>5)return false;if(STATE.level<MUSH_FLOOR_LEVELS[f]){showToast(`Khu ${f} mở ở cấp ${MUSH_FLOOR_LEVELS[f]}.`);return false;}return true;}
+function canEnterMushroomFloor(f){if(!Number.isInteger(f)||f<1||f>4)return false;if(STATE.level<MUSH_FLOOR_LEVELS[f]){showToast(`Khu ${f} mở ở cấp ${MUSH_FLOOR_LEVELS[f]}.`);return false;}return true;}
 
 // R11 — remake balance, not verified historical rates. Existing owned goods are never confiscated.
 function potRequired(id){const i=POT_UPGRADE_CHAIN.indexOf(id);return i<=0?1: i<=4?[1,5,10,15,20][i]:25+(i-5)*5;}

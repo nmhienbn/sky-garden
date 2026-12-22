@@ -47,12 +47,9 @@ check('Object.values(STATE.friendGardens[FRIENDS[0].rank].floors).flat().every(s
 check('STATE.friendGardens[FRIENDS[0].rank].floors[1][0].pot==="pot_artemis_classic"&&STATE.friendGardens[FRIENDS[0].rank].floors[1][0].seed==="flw_radish"');
 run('leaveFriendGarden();');
 
-// Greenhouse rotation includes both plants with intentional alchemy mapping.
-run('STATE.greenhouseSlots[3].seed="flw_marigold";STATE.greenhouseSlots[3].plantedAt=0;const fireBefore=STATE.alchemyFlowers.fire;harvestGreenhouseSlot(STATE.greenhouseSlots[3]);');
-check('STATE.alchemyFlowers.fire>fireBefore');
-run('STATE.greenhouseSlots[4].seed="flw_radish";STATE.greenhouseSlots[4].plantedAt=0;const waterBefore=STATE.alchemyFlowers.water;harvestGreenhouseSlot(STATE.greenhouseSlots[4]);');
-check('STATE.alchemyFlowers.water>waterBefore');
-check('GREENHOUSE_ALCHEMY.flw_marigold.sprite==="material_fire"&&GREENHOUSE_ALCHEMY.flw_radish.sprite==="material_water"');
+// Greenhouse extraction: four contiguous mushroom zones; firefly house is now zone 4.
+run('STATE.level=40;');
+check('MUSH_FLOOR_LEVELS.join(",")==="0,5,10,20,40"&&maxMushroomFloor()===4&&canEnterMushroomFloor(4)&&!canEnterMushroomFloor(5)');
 
 // New catalog IDs persist in inventory, placed slots and farm book.
 run('STATE.floors[1][4].pot="pot_artemis_classic";STATE.floors[1][4].seed="flw_marigold";STATE.floors[1][4].plantedAt=Date.now();writeProgress();');
@@ -61,4 +58,21 @@ c=boot();
 check('STATE.inventory.pot_square_gold===1&&STATE.inventory.pot_artemis_classic===1');
 check('STATE.floors[1][4].pot==="pot_artemis_classic"&&STATE.floors[1][4].seed==="flw_marigold"');
 check('farmBook().harvests.flw_marigold===1&&farmBook().harvests.flw_radish===1');
+
+// Legacy greenhouse fields are accepted, backed up, then omitted from new saves.
+const saveKey=run('SAVE_KEY'),backupKey=run('BACKUP_KEY');
+const legacy=JSON.parse(c.localStorage.getItem(saveKey));
+legacy.payload.state.level=50;legacy.payload.state.map='mushroom';legacy.payload.state.mushroomFloor=5;
+legacy.payload.state.greenhouseSlots=[{seed:'flw_marigold'}];legacy.payload.state.alchemyFlowers={fire:9,water:0,sea:0};
+c.localStorage.setItem(saveKey,JSON.stringify(legacy));
+check('validSave(JSON.parse(localStorage.getItem(SAVE_KEY)))');
+run('restoreProgress();');
+check('STATE.mushroomFloor===4&&typeof STATE.greenhouseSlots==="undefined"&&typeof STATE.alchemyFlowers==="undefined"');
+check('JSON.parse(localStorage.getItem(BACKUP_KEY)).payload.state.greenhouseSlots.length===1');
+check('!Object.hasOwn(JSON.parse(localStorage.getItem(SAVE_KEY)).payload.state,"greenhouseSlots")&&!Object.hasOwn(JSON.parse(localStorage.getItem(SAVE_KEY)).payload.state,"alchemyFlowers")');
+const oldGreenhouseFloor=JSON.parse(c.localStorage.getItem(saveKey));
+oldGreenhouseFloor.payload.state.level=34;oldGreenhouseFloor.payload.state.map='mushroom';oldGreenhouseFloor.payload.state.mushroomFloor=4;
+c.localStorage.setItem(saveKey,JSON.stringify(oldGreenhouseFloor));
+run('restoreProgress();');
+check('STATE.mushroomFloor===3');
 console.log(`PASS ${n} R17 assertions`);
