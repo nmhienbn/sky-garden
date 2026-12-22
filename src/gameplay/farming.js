@@ -1,6 +1,6 @@
 // R13 — farming policies. Remake tuning, not historical VNG tables.
 // Domain operations use owned slots and resources; UI/render are callers.
-const FARM_CARE=Object.freeze({flw_purple:[.75,.80],flw_pink:[.70,.82],flw_snow:[.85,.90],flw_rose:[.65,.75],flw_sunflower:[.68,.82],flw_red:[.72,.75],flw_flame:[.85,.88],crop_onion:[.70,.85],crop_tomato:[.60,.72],crop_cucumber:[.60,.76],crop_monster:[.80,.92],flw_jelly:[.62,.90],flw_coral:[.72,.88]});
+const FARM_CARE=Object.freeze({flw_purple:[.75,.80],flw_pink:[.70,.82],flw_snow:[.85,.90],flw_rose:[.65,.75],flw_sunflower:[.68,.82],flw_red:[.72,.75],flw_flame:[.85,.88],crop_onion:[.70,.85],crop_tomato:[.60,.72],crop_cucumber:[.60,.76],crop_monster:[.80,.92],flw_jelly:[.62,.90],flw_coral:[.72,.88],flw_marigold:[.72,.84],flw_radish:[.66,.80]});
 function cropCare(id){const [dry,pest]=FARM_CARE[id]||[.75,.8];return {dry,pest};}
 function ownedGrowingAreas(){const a=[];for(let f=1;f<=maxCloudFloor();f++)a.push({map:'clouds',floor:f,slots:STATE.floors[f]||[]});if(STATE.level>=5)a.push({map:'mushroom',floor:1,slots:STATE.mushroomSlots});if(STATE.level>=10)a.push({map:'mushroom',floor:2,slots:STATE.mushroomFloor2});if(STATE.level>=15)a.push({map:'twilight',floor:1,slots:STATE.twilightSlots});return a;}
 function ownedPlot(slot){if(!slot||STATE.visitingFriend)return null;return ownedGrowingAreas().find(a=>a.slots.includes(slot))||null;}

@@ -19,7 +19,7 @@ function claimFriendAction(){syncDaily();if((STATE.daily.friendClaims||0)>=10){s
 function dailyProgress(stat) { return Math.max(0,(STATE.stats[stat]||0)-(STATE.daily?.baseline?.[stat]||0)); }
 const WARRIOR_BASE={war_tomato:[672,185],war_potato:[710,170],war_cucumber:[640,198],war_eggplant:[690,180],war_onion:[660,190]};
 function warriorCombatStats(w){const [hp,atk]=WARRIOR_BASE[w.id]||[672,185];const g=w.gear||{};const baseHp=Math.floor(hp*(1+(w.lvl-1)*0.10)),baseAtk=Math.floor(atk*(1+(w.lvl-1)*0.08));return {baseHp,baseAtk,hp:baseHp+['helm','armor','gem1','gem2','gem3','gem4'].reduce((n,k)=>n+(g[k]||0)*145,0),atk:baseAtk+(g.weapon||0)*55+((g.gem1||0)+(g.gem3||0))*26};}
-const SEED_LEVELS={flw_purple:1,flw_pink:1,flw_snow:5,flw_rose:8,flw_sunflower:12,flw_red:19,flw_flame:24,crop_onion:15,crop_tomato:18,crop_cucumber:22,crop_monster:8,flw_jelly:10,flw_coral:14};
+const SEED_LEVELS={flw_purple:1,flw_pink:1,flw_snow:5,flw_marigold:6,flw_rose:8,flw_sunflower:12,flw_radish:11,flw_red:19,flw_flame:24,crop_onion:15,crop_tomato:18,crop_cucumber:22,crop_monster:8,flw_jelly:10,flw_coral:14};
 function canUseSeed(id){return STATE.level>=(SEED_LEVELS[id]||1);}
 function initCareer() {
  Object.assign(STATE,{level:1,exp:0,expNext:expRequired(1),gold:6000,clover:0,xu:0,arenaScore:0,netEnergy:30,twilightSec:0,kingdomBoostActive:false,fireflyCount:0,fireflyEggSec:60,questRound:1,ores:{copper:0,silver:0,gold:0}});
@@ -80,7 +80,7 @@ function resolveExpedition(st,match,rng=Math.random){
  let hp=maxHp,boss=bossMax;const turns=[];
  for(let i=0;i<400&&hp>0&&boss>0;i++){const ally=i%2===0,dmg=Math.max(1,Math.round((ally?atk:st.hp*.025+match*80)*(.85+rng()*.30)));if(ally)boss=Math.max(0,boss-dmg);else hp=Math.max(0,hp-dmg);turns.push({ally,dmg,hp,boss});}
  const won=boss===0,first=won&&match>(ex.cleared[st.id]||0),gold=won?Math.floor(st.gold*(first?1:.15)):0,exp=won?Math.floor(st.exp*(first?1:.15)):0,clover=won?(first?150:15):0;
- if(won){ex.cleared[st.id]=Math.max(ex.cleared[st.id]||0,match);STATE.gold+=gold;STATE.clover+=clover;STATE.stats.arenaWins++;gainExp(exp);}
+ if(won){ex.cleared[st.id]=Math.max(ex.cleared[st.id]||0,match);STATE.gold+=gold;STATE.clover+=clover;gainExp(exp);}
  const result={stage:st.id,match,won,first,gold,exp,clover,maxHp,bossMax,turns};STATE.career.lastExpedition={...result,turns:undefined};writeProgress();return result;
 }
 

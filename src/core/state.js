@@ -12,12 +12,13 @@ const STATE = {
   activeTab: "seeds", selectedTool: null, potMenu: null, movingPot: null, movingDecor: null, movingMachine: null, mouse: { x: -999, y: -999 }, xmasGiftClaimed: false,
   inventory: {
     flw_purple: 15, flw_pink: 15, flw_red: 12, flw_flame: 8, flw_snow: 10, flw_rose: 10, flw_sunflower: 9,
-    crop_onion: 15, crop_cucumber: 12, crop_tomato: 18, crop_monster: 15, flw_jelly: 10, flw_coral: 8,
+    crop_onion: 15, crop_cucumber: 12, crop_tomato: 18, crop_monster: 15, flw_jelly: 10, flw_coral: 8, flw_marigold: 6, flw_radish: 6,
     pot_clay: 4, pot_porcelain: 3, pot_gold: 3, pot_frost: 2, pot_pearl: 2, pot_artemis: 2, pot_poseidon: 2, pot_elf_m: 1, pot_elf_f: 1,
     pot_ruby_wing: 3, pot_crystal_swan: 2, pot_jade_dragon: 2, pot_ocean_mermaid: 2,
     pot_leo: 3, pot_libra: 3, pot_gemini: 3, pot_phoenix_flame: 3, pot_taurus: 3, pot_sagittarius: 3,
     pot_demeter: 3, pot_hera: 3, pot_hestia: 3, pot_hermes: 3,
     pot_fire_empress: 3, pot_forest_fairy: 3, pot_ice_spirit: 3, pot_lotus_gold: 3,
+    pot_square_gold: 1, pot_artemis_classic: 1,
     fert_1: 12, fert_2: 9, fert_3: 15, fert_4: 8, fert_5: 10, fert_6: 8, fert_7: 6, fert_8: 5,
     dec_mask: 8, dec_lantern: 6, dec_bauble: 6, dec_clover: 8, dec_chime: 6, dec_fairy: 6, dec_fan: 6, dec_medal: 5, dec_swan: 5, dec_crescent: 5,
     mush_dec_fern: 16, mush_dec_cluster: 12, mush_dec_neon: 12, mush_dec_bush: 15, mush_dec_purple: 10, mush_dec_orange: 10, mush_dec_glowflower: 10,
@@ -41,7 +42,7 @@ const STATE = {
   roomFireflies: [], fireflyEggSec: 8, fireflyCount: 452,
   alchemyFlowers: { fire: 0, water: 0, sea: 0 },
   goatBlessed: false,
-  onlineVisitor: { active: false, phase: "idle", x: 960, targetX: 615, timer: 4, name: "Nguyễn Hoàng Quốc Th...", sprite: "char_girl", greet: "Vườn nhà bạn đẹp quá!" },
+  onlineVisitor: { active: false, phase: "idle", x: 960, targetX: 615, timer: 4, name: FRIENDS[1].name, sprite: FRIENDS[1].sprite, greet: "Vườn nhà bạn đẹp quá!" },
   forestTrees: [
     { x: 255, y: 315, hp: 2, maxHp: 2, shake: 0, regrowAt: 0 },
     { x: 455, y: 325, hp: 2, maxHp: 2, shake: 0, regrowAt: 0 },
@@ -108,7 +109,7 @@ const STATE = {
   wheelSpinning: false,
   questRound: 2,
   autoCtrl: {
-    quality: "high", sound: true, guide: true, pet: true,
+    quality: "auto", sound: true, guide: true, pet: true,
     autoWater: false, autoFeed: false, autoCatchBug: false, autoHarvest: false,
     autoSeed: "", autoFert: "", butterflyHarvest: false, butterflyRelease: false
   }
@@ -120,7 +121,8 @@ const POT_UPGRADE_CHAIN = [
   "pot_ruby_wing", "pot_crystal_swan", "pot_jade_dragon", "pot_ocean_mermaid",
   "pot_leo", "pot_libra", "pot_gemini", "pot_phoenix_flame",
   "pot_ice_spirit", "pot_forest_fairy", "pot_fire_empress", "pot_lotus_gold", "pot_taurus", "pot_sagittarius",
-  "pot_demeter", "pot_hera", "pot_hestia", "pot_hermes"
+  "pot_demeter", "pot_hera", "pot_hestia", "pot_hermes",
+  "pot_square_gold", "pot_artemis_classic"
 ];
 
 const DAILY_QUESTS = [

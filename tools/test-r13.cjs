@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 let now=1700000000000,storage=new Map(),n=0,failWrites=false;
 function boot(){const c=vm.createContext({console,clock:()=>now,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(failWrites)throw Error('quota test');storage.set(k,String(v));}},window:{addEventListener(){}},document:{addEventListener(){}},setInterval(){},setTimeout(){},queueMicrotask:f=>f()});vm.runInContext(`const VW=972,VH=594;const RealDate=Date;Date=class extends RealDate {constructor(...args){super(...(args.length?args:[clock()]));}static now(){return clock();}};const SFX=new Proxy({}, {get:()=>()=>{}});`,c);for(const f of ['data/catalogs','core/state','gameplay/mushroom-machines','gameplay/garden-init','gameplay/garden-actions','ui/hud-dock','ui/upgrade-and-activities','core/progression','core/cloud-progression','gameplay/farming','core/persistence'])vm.runInContext(fs.readFileSync('src/'+f+'.js','utf8'),c);vm.runInContext('showToast=()=>{};updateHUD=()=>{};renderDock=()=>{};initGardens();initCareer();restoreProgress();STATE.map="clouds";',c);return c;}
 let c=boot();const run=s=>vm.runInContext(s,c),check=s=>{assert.ok(run(s),s);n++};
-check('Object.keys(FARM_CARE).length===13&&Object.keys(SEEDS).every(id=>FARM_CARE[id])');
+check('Object.keys(FARM_CARE).length===Object.keys(SEEDS).length&&Object.keys(SEEDS).every(id=>FARM_CARE[id])');
 check('Object.keys(farmBook().harvests).length===0&&SAVE_KEY==="kvtm_save_v13"');
 run('var s=STATE.floors[1][0],t=STATE.floors[1][3];t.pot="pot_clay";plantCrop(t,"flw_pink")');
 check('getEffectiveGrowSec(s)===2400&&Math.abs(getEffectiveGrowSec(t)-3600/.7)<.001');

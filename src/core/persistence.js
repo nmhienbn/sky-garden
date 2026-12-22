@@ -1,7 +1,27 @@
-// R8 local save. Origin-specific; no remote sync or anti-cheat promises.
-const SAVE_KEY='kvtm_save_v13', BACKUP_KEY=SAVE_KEY+'_backup';
+// Local save. Origin-specific; no remote sync or anti-cheat promises.
+// The original offline career keeps the historical key. Demo and Google
+// profiles receive isolated namespaces so test data cannot overwrite a career.
+const BASE_SAVE_KEY='kvtm_save_v13';
+let SAVE_KEY=BASE_SAVE_KEY, BACKUP_KEY=SAVE_KEY+'_backup';
+let activeSaveProfileId='local', legacyMigrationAllowed=true;
 const SAVE_FIELDS=['level','exp','expNext','gold','clover','xu','arenaScore','netEnergy','twilightSec','kingdomBoostActive','floor20Unlocked','cloudProgress','houseStyle','bgTheme','houseTint','inventory','floors','monkeys','friendGardens','friendActions','twilightSlots','kingdomStars','kingdomFairy','mushroomSlots','mushroomFloor2','mushroomDecors','pearlClams','greenhouseSlots','mushMachines','roomFireflies','fireflyEggSec','fireflyCount','alchemyFlowers','goatBlessed','xmasGiftClaimed','mineReadyAt','mineCart','forestTrees','ores','flyingGifts','battle','droppedCoins','butterflies','stats','questsClaimed','redeemedCodes','wheelFreeLeft','questRound','autoCtrl','personalSkills','expedition','daily','map','floorBottom','mushroomFloor','activeTab','forestBoss','lastBugSpawnAt','toolMult','career'];
 let saveReady=false, lastSavePayload='', saveWarningShown=false, saveBlocked=false, saveSource=null, lastSavedRaw=null, saveQueued=false, lastSaveAt=0, lastSaveError='', restoredFromBackup=false;
+function setSaveProfile(profile){
+ const provider=profile?.provider||'local';
+ const rawId=typeof profileStorageId==='function'?profileStorageId(profile):provider;
+ const safeId=String(rawId).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,120)||provider;
+ activeSaveProfileId=safeId;
+ // Only the historical Offline career may migrate the old global keys.
+ // Demo and Google always start in their own namespace.
+ legacyMigrationAllowed=provider==='local';
+ SAVE_KEY=provider==='local'?BASE_SAVE_KEY:`${BASE_SAVE_KEY}__${safeId}`;
+ BACKUP_KEY=SAVE_KEY+'_backup';
+ saveReady=false;lastSavePayload='';saveWarningShown=false;saveBlocked=false;saveSource=null;lastSavedRaw=null;saveQueued=false;lastSaveAt=0;lastSaveError='';restoredFromBackup=false;
+}
+function deleteCurrentProfileSave(){
+ localStorage.removeItem(SAVE_KEY);localStorage.removeItem(BACKUP_KEY);
+ saveReady=false;saveBlocked=true;lastSavedRaw=null;lastSavePayload='';
+}
 function snapshotProgress(){const state={}; for(const k of SAVE_FIELDS) if(STATE[k]!==undefined) state[k]=STATE[k]; return {state,warehouse:Object.fromEntries(WAREHOUSE_ITEMS.map(w=>[w.id,w.count]))};}
 function scheduleProgress(){if(saveQueued)return;saveQueued=true;queueMicrotask(()=>{saveQueued=false;writeProgress();});}
 function parseProgress(raw){try{const o=JSON.parse(raw);return validSave(o)?o:null;}catch(_){return null;}}
@@ -22,7 +42,7 @@ function exportProgress(){
  const envelope={version:13,savedAt:Date.now(),payload:snapshotProgress()};
  if(!validSave(envelope)){showToast('Dữ liệu hiện tại không hợp lệ.');return;}
  const url=URL.createObjectURL(new Blob([JSON.stringify(envelope,null,2)],{type:'application/json'}));
- const a=document.createElement('a');a.href=url;a.download='KVTM-save-'+dayKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const a=document.createElement('a');a.href=url;a.download=`KVTM-${activeSaveProfileId}-save-${dayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function importProgress(file){
  if(!file||file.size>4*1024*1024){showToast('File lưu không hợp lệ hoặc quá lớn.');return false;}
@@ -53,11 +73,17 @@ function validSave(o){
   if(!record(s.daily.baseline)||typeof s.daily.date!=='string'||!record(s.career.questBaseline)||!record(s.career.story.base)||s.career.story.chapter<0||s.career.story.chapter>STORY.length)return false;
   if(!record(s.cloudProgress)||!uint(s.cloudProgress.rainbow)||s.cloudProgress.rainbow>5||!Array.isArray(s.cloudProgress.questClaimed)||!Array.isArray(s.cloudProgress.rainbowClaimed))return false;
   if(!record(s.friendGardens)||!record(s.friendActions)||!record(s.questsClaimed)||!record(s.redeemedCodes)||!record(s.ores)||!Object.values(s.ores).every(uint))return false;
+  const validFriendAction=a=>record(a)&&typeof a.water==='boolean'&&typeof a.bug==='boolean'&&typeof a.steal==='boolean';
+  if(!Object.values(s.friendActions).every(validFriendAction))return false;
   if(!s.droppedCoins.every(c=>c&&uint(c.value)&&finite(c.x)&&finite(c.y)&&finite(c.age)))return false;
   if(!s.pearlClams.every(c=>c&&finite(c.readyAt))||!s.forestTrees.every(t=>t&&finite(t.regrowAt)&&finite(t.hp)))return false;
   const validSlot=x=>x&&(!x.seed||SEEDS[x.seed]&&finite(x.plantedAt))&&(!x.pot||POTS[x.pot]);
   if(![...Object.values(s.floors).flat(),...s.twilightSlots,...s.mushroomSlots,...s.mushroomFloor2,...s.greenhouseSlots].every(validSlot))return false;
-  if(!Object.values(s.friendGardens).every(g=>record(g)&&record(g.floors)&&[1,2].every(f=>Array.isArray(g.floors[f])&&g.floors[f].length===9&&g.floors[f].every(validSlot))&&record(g.monkeys)))return false;
+  const validBug=b=>b===null||b===undefined||(typeof b==='string'&&CARE_ITEMS[b]?.type==='bug');
+  const validMark=v=>v===undefined||typeof v==='boolean';
+  const validFriendSlot=x=>validSlot(x)&&validBug(x.bug)&&validMark(x.wateredByMe)&&validMark(x.stolenByMe);
+  const validFriendGarden=g=>record(g)&&record(g.floors)&&[1,2].every(f=>Array.isArray(g.floors[f])&&g.floors[f].length===9&&g.floors[f].every(validFriendSlot))&&record(g.monkeys)&&(g.day===undefined||typeof g.day==='string');
+  if(!Object.values(s.friendGardens).every(validFriendGarden))return false;
  }
  if(o.version>=13){const b=s.career.farming;if(!b||!Number.isSafeInteger(b.upgradeAttempts)||b.upgradeAttempts<0)return false;for(const [k,cat] of [['harvests',SEEDS],['forged',POTS]]){const v=b[k];if(!v||typeof v!=='object'||Array.isArray(v)||!Object.entries(v).every(([id,n])=>Object.hasOwn(cat,id)&&Number.isSafeInteger(n)&&n>=0))return false;}}
  return true;
@@ -65,9 +91,18 @@ function validSave(o){
 function restoreProgress(){
  let loaded=null,hadSave=false;
  try{lastSavedRaw=localStorage.getItem(SAVE_KEY);
- for(const keys of [[SAVE_KEY,BACKUP_KEY],['kvtm_save_v12','kvtm_save_v12_backup'],['kvtm_save_v11','kvtm_save_v11_backup'],['kvtm_save_v10','kvtm_save_v10_backup'],['kvtm_save_v9','kvtm_save_v9_backup'],['kvtm_save_v8','kvtm_save_v8_backup']]){
+ const legacyGroups=[['kvtm_save_v12','kvtm_save_v12_backup'],['kvtm_save_v11','kvtm_save_v11_backup'],['kvtm_save_v10','kvtm_save_v10_backup'],['kvtm_save_v9','kvtm_save_v9_backup'],['kvtm_save_v8','kvtm_save_v8_backup']];
+ const migrationGroups=legacyMigrationAllowed?legacyGroups:[];
+ const groups=[[SAVE_KEY,BACKUP_KEY],...migrationGroups];
+ for(let gi=0;gi<groups.length;gi++){
+  const isOwnProfile=gi===0,keys=groups[gi];
   const candidates=keys.map(key=>({key,raw:localStorage.getItem(key)}));if(!candidates.some(x=>x.raw))continue;
-  hadSave=true;for(const c of candidates){const o=parseProgress(c.raw);if(o){loaded=o;saveSource=c.key;restoredFromBackup=c.key.endsWith('_backup');lastSaveAt=o.savedAt;break;}}break;
+  if(isOwnProfile)hadSave=true;
+  let found=null;for(const c of candidates){const o=parseProgress(c.raw);if(o){found={o,c};break;}}
+  if(found){loaded=found.o;saveSource=found.c.key;restoredFromBackup=found.c.key.endsWith('_backup');lastSaveAt=found.o.savedAt;break;}
+  // An invalid save belonging to this profile blocks writes. Invalid legacy
+  // candidates are skipped so another old version can still be recovered.
+  if(isOwnProfile)break;
  }
  }catch(e){saveBlocked=true;console.warn(e);}
  if(loaded){if(!Object.hasOwn(loaded.payload.state,"cloudProgress"))STATE.cloudProgress=null;for(const k of SAVE_FIELDS)if(Object.hasOwn(loaded.payload.state,k))STATE[k]=loaded.payload.state[k];

@@ -26,7 +26,9 @@ const POTS = {
   pot_demeter:       { id: "pot_demeter",       name: "Chậu Demeter 5★",              sprite: "pot_demeter",       goldBonus: 89, expBonus: 86, priceGold: 1180000, priceXu: 170, sale: true, desc: "Nữ thần mùa màng Demeter (+89% Vàng / +86% EXP)" },
   pot_hera:          { id: "pot_hera",          name: "Chậu Hera 5★",                 sprite: "pot_hera",          goldBonus: 90, expBonus: 88, priceGold: 1220000, priceXu: 178, sale: true, desc: "Nữ hoàng Olympus Hera lông công hoàng gia (+90% Vàng / +88% EXP)" },
   pot_hestia:        { id: "pot_hestia",        name: "Chậu Hestia 5★",               sprite: "pot_hestia",        goldBonus: 92, expBonus: 90, priceGold: 1280000, priceXu: 185, sale: true, desc: "Nữ thần lửa thiêng Hestia rực sáng (+92% Vàng / +90% EXP)" },
-  pot_hermes:        { id: "pot_hermes",        name: "Chậu Hermes 5★",               sprite: "pot_hermes",        goldBonus: 95, expBonus: 92, priceGold: 1350000, priceXu: 195, sale: true, desc: "Thần tốc độ Hermes đôi cánh thần thoại (+95% Vàng / +92% EXP)" }
+  pot_hermes:        { id: "pot_hermes",        name: "Chậu Hermes 5★",               sprite: "pot_hermes",        goldBonus: 95, expBonus: 92, priceGold: 1350000, priceXu: 195, sale: true, desc: "Thần tốc độ Hermes đôi cánh thần thoại (+95% Vàng / +92% EXP)" },
+  pot_square_gold: { id: "pot_square_gold", name: "Chậu Hoàng Kim Thạch 5★", sprite: "pot_square_gold", goldBonus: 96, expBonus: 94, priceGold: 1450000, priceXu: 205, sale: true, desc: "Chậu vàng ô vuông trên đế đá, +96% Vàng và +94% EXP." },
+  pot_artemis_classic: { id: "pot_artemis_classic", name: "Chậu Artemis Cổ Điển 5★", sprite: "pot_artemis_classic", goldBonus: 98, expBonus: 96, priceGold: 1600000, priceXu: 225, sale: true, desc: "Biến thể trăng khuyết pha lê của Artemis, +98% Vàng và +96% EXP." }
 };
 
 const SEEDS = {
@@ -42,7 +44,9 @@ const SEEDS = {
   crop_tomato: { id: "crop_tomato", name: "Cà Chua Vương Quốc", sprite: "crop_tomato", growSec: 10800, gold: 18000, exp: 520, priceGold: 6000, priceXu: 5, isVeg: true },
   crop_monster: { id: "crop_monster", name: "Hoa Quái Vật", sprite: "crop_monster", growSec: 10800, gold: 17000, exp: 500, priceGold: 5500, priceClover: 150, priceXu: 6 },
   flw_jelly: { id: "flw_jelly", name: "Nấm Sứa Xanh", sprite: "flw_jelly", growSec: 5400, gold: 9500, exp: 300, priceGold: 3200, priceClover: 100, priceXu: 4 },
-  flw_coral: { id: "flw_coral", name: "San Hô Đêm", sprite: "flw_coral", growSec: 14400, gold: 21000, exp: 620, priceGold: 7000, priceClover: 160, priceXu: 6 }
+  flw_coral: { id: "flw_coral", name: "San Hô Đêm", sprite: "flw_coral", growSec: 14400, gold: 21000, exp: 620, priceGold: 7000, priceClover: 160, priceXu: 6 },
+  flw_marigold: { id: "flw_marigold", name: "Cúc Vạn Thọ", sprite: "flw_marigold", growSec: 5400, gold: 2400, exp: 140, priceGold: 1200, priceXu: 2 },
+  flw_radish: { id: "flw_radish", name: "Củ Cải Tinh Nghịch", sprite: "flw_radish", growSec: 7200, gold: 9000, exp: 320, priceGold: 3000, priceXu: 3, isVeg: true }
 };
 
 const FERTILIZERS = {

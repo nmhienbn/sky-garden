@@ -110,9 +110,9 @@ function initGardens() {
       ghCoords.push([215 + c * 155 + (r % 2) * 32, 235 + r * 72]);
     }
   }
-  const ghSeeds = ["crop_monster", "flw_jelly", "flw_coral"];
+  const ghSeeds = ["crop_monster", "flw_jelly", "flw_coral", "flw_marigold", "flw_radish"];
   STATE.greenhouseSlots = ghCoords.map(([x, y], i) => ({
-    x, y, seed: ghSeeds[i % 3],
+    x, y, seed: ghSeeds[i % ghSeeds.length],
     plantedAt: i % 4 === 0 ? now - 2000 : now - 60000, watered: true, fertBoost: 0
   }));
 

@@ -60,6 +60,7 @@
 #modal-box .farm-progress i{display:block;height:100%;background:linear-gradient(#edfb8a,#74b833);}
 #modal-box .farm-note{font-size:11px;line-height:1.4;text-align:center;padding:6px;color:#e1f7ff;overflow-wrap:anywhere;}
 #modal-box .farm-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;margin:3px 0;}
+#modal-box.kvtm-modal.farm-book-modal .kvtm-modal-content{gap:5px!important;}
 #modal-box .farm-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 7px;min-width:0;background:#14536b9c;border:1px solid #75b7c0a8;border-radius:6px;}
 #modal-box .farm-row img{width:40px;height:40px;object-fit:contain;}
 #modal-box .farm-row b{display:block;font-size:11px;line-height:1.25;}
