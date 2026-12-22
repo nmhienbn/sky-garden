@@ -1,3 +1,51 @@
+# KVTM R17a — Cây trồng & chậu mới
+
+Chạy `RUN_GAME.bat` và mở http://127.0.0.1:8788/. Bản `dist/KVTM.html` đã được build lại với R17a. Không có khóa lưu hay phiên bản save mới.
+
+- Thêm **Cúc Vạn Thọ** (mở cấp 6) và **Củ Cải Tinh Nghịch** (cấp 11): mua hạt, trồng, chăm sóc, thu hoạch, bộ sưu tập, vườn bạn bè và nhà kính đều dùng chung các đường gameplay hiện có. Cúc Vạn Thọ cho Hoa Hỏa Sinh; Củ Cải cho Hoa Thủy Sinh.
+- Thêm **Chậu Hoàng Kim Thạch 5★** (cấp 135) và **Chậu Artemis Cổ Điển 5★** (cấp 140) vào cuối chuỗi ép chậu, không đổi chỉ số các chậu cũ. Cả hai có shop, mốc nâng cấp, set bonus và hiệu ứng R5.
+- Tên, giá, thời gian, chỉ số và ánh xạ luyện hoa đều là **thiết kế remake**, không phải bảng dữ liệu VNG đã khôi phục. Bốn sprite đều là asset đã đăng ký từ trước; 438 tệp asset giữ nguyên byte, không thêm art AI hay ảnh cắt từ tư liệu nghiên cứu.
+- Sửa thêm lỗi farm book: trang **Hoa** đủ 5 dòng nay hiển thị trọn phân trang và hai nút **Đúc chậu / Hồ sơ**, không bị đẩy xuống dưới vùng nhìn thấy.
+- Kiểm tra ngày 2026-12-22: 9 suite Node PASS (408 assertion), `verify.py` PASS 438 tệp / 483 tham chiếu, và 9 browser fixture PASS trên bản build mới, gồm shop/gameplay/nhà kính/farm book R17, native HTTP reload, phục hồi save hỏng và đóng/mở lại Chromium.
+- Thử nghiệm `segmind/tiny-sd` trên CPU đã tạo một ảnh tạm nhưng bị loại sau khi xem: không phải hoa cúc, nền trắng không alpha và không đạt chất lượng sprite. Công cụ SVG procedural chỉ là phương án dự phòng, chưa có ảnh nào được đưa vào game.
+- Tên phase: đây là **R17a**, lát cắt nội dung lấy từ lộ trình R18. Phần thiết bị/chiến đấu R17 cũ vẫn mở với tên **R17b**. Chi tiết: `docs/R17_VALIDATION.md`.
+
+---
+
+# KVTM R16a — Đăng nhập & mô phỏng xã hội
+
+Chạy bản source bằng `RUN_GAME.bat` và mở http://127.0.0.1:8788/. `dist/KVTM.html` đã được build lại, gồm cả R16a. Không có khóa lưu mới.
+
+- Chọn hồ sơ sau khi game đã bắt đầu bị từ chối: popup Google về muộn không đổi hồ sơ đang chơi, marker ghi nhớ hay `SAVE_KEY`.
+- Bảng xếp hạng dùng cấp thật `lvl` trong `FRIENDS`, bỏ cột vàng bịa và ghi rõ **ngoại tuyến / hàng xóm mô phỏng**. Vườn bạn bè đổi theo `rank + ngày`, giữ dấu tưới/trộm/sâu khi lưu và quay lại trong cùng ngày; cả hai loại sâu đều xuất hiện. Khách thăm lấy tên/sprite từ `FRIENDS`, không tặng tài nguyên.
+- Thắng viễn chinh không còn cộng `stats.arenaWins` hay tiến nhiệm vụ `q_arena`. Không nhận quà chụp ảnh khi đang thăm vườn bạn; nút tải PNG vẫn hoạt động và text đã sửa thành 1 lần/ngày.
+- `validSave` từ chối dữ liệu bạn bè sai kiểu; dữ liệu v13 cũ chưa có `day` vẫn được nhận và tạo lại vườn khi vào. Xóa modal thăm bạn trùng không còn được gọi.
+- Reviewer chạy ngày 2026-12-22: cả 8 suite Node PASS (cloud 73, offline 33, R11 27, R12 31, R13 31, R14 73, R15 72, R16 45), `verify.py` PASS 438 tệp / 483 tham chiếu, và cả tám browser fixture (gồm `tools/test-r16-browser.py`) exit 0 trên bản build R16a. Native HTTP reload và đóng/mở lại Chromium với profile đĩa đã pass; giới hạn `ERR_BLOCKED_BY_ADMINISTRATOR` cũ không còn áp dụng trên máy này.
+- Chưa kiểm chứng: đăng nhập Google thật (cần Client ID và authorized origin), FPS trên PC yếu. Auditor không xác nhận lỗi R16a. Chi tiết và các lưu ý tương thích save cũ: `docs/R16_VALIDATION.md`.
+
+---
+
+# KVTM R15 — Adaptive Rendering & Loading
+
+Chạy `RUN_GAME.bat` và mở http://127.0.0.1:8788/ bằng cùng Chrome/profile để giữ bản lưu theo origin. Chọn **Offline**, **Demo** hoặc **Google** (nếu đã cấu hình Client ID) ở màn hình đầu.
+
+- Chất lượng đồ họa mặc định là **Tự động** trong Điều khiển tự động; có thể chọn **Cao** hoặc **Thấp**. Canvas backing đổi theo DPR/stage và chất lượng, nhưng tọa độ logic 972×594, kích thước CSS và vị trí con trỏ không đổi.
+- Auto giảm hệ số render khi các cửa sổ khung hình liên tiếp chậm và phục hồi có hysteresis; chỉ mật độ hạt trang trí bị giảm. Vòng lặp rAF dừng khi tab ẩn và tiếp tục sau khi đã mở khóa game.
+- Ảnh registry tải theo URL duy nhất (413 khóa / 402 URL), ưu tiên bản đồ hiện tại; ảnh lỗi không còn bị tính là đã tải. Các đường vẽ trực tiếp kiểm tra ảnh đã decode.
+- Kiểm tra: `node tools/test-r15.cjs`, `python -X utf8 tools/test-r15-browser.py`, `python -X utf8 tools/verify.py`. Build sau khi test xanh: `python -X utf8 tools/build.py`.
+- Kết quả DPR 1/1.5/2, chất lượng, pointer, loader, rAF headless và giới hạn kiểm thử: `docs/R15_VALIDATION.md`.
+
+---
+
+# KVTM R14 — Hồ sơ, Demo và Đấu Trường
+
+- **Offline** giữ `kvtm_save_v13` và chỉ hồ sơ này được nhập chuỗi lưu v12→v8. **Demo** dùng `kvtm_save_v13__demo`, có dữ liệu đầy đủ tính năng và chỉ đặt lại bằng nút trong Hồ sơ. **Google** chỉ đặt tên cho một namespace cục bộ `kvtm_save_v13__google_<id>`; không có xác minh máy chủ, cloud save hay đồng bộ thiết bị.
+- Nút **Khiêu Chiến Ngay** trong Đấu Trường hoạt động, giới hạn 3 lượt/ngày, lưu lượt và kết quả; nhấp chiến binh mở đúng màn nâng cấp chiến binh. Đăng xuất không xóa bản lưu.
+- Google cần OAuth Client ID và Authorized JavaScript origin do người dùng cấu hình; chưa kiểm thử đăng nhập Google thật. Không đặt Client Secret trong repo.
+- Kiểm tra: `node tools/test-r14.cjs`, `python -X utf8 tools/test-r14-browser.py`, `python -X utf8 tools/test-offline-browser.py`. Native HTTP reload và đóng/mở lại Chromium với profile đĩa đã pass. Chi tiết: `docs/R14_VALIDATION.md`.
+
+---
+
 # KVTM R13 — Advanced Farming
 
 Chạy `RUN_GAME.bat` và mở http://127.0.0.1:8788/ bằng cùng Chrome/profile như R12. Tự nhập bản lưu hợp lệ v12/v11/v10/v9/v8, giữ nguyên khóa cũ. Hãy xuất JSON từ Hồ sơ trước khi cập nhật. Không chạy đồng thời nhiều tab hoặc server cũ.

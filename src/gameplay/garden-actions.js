@@ -5,21 +5,45 @@ function getActiveFloors() {
 function getActiveMonkeys() {
   return STATE.visitingFriend ? STATE.friendGardens[STATE.visitingFriend.rank].monkeys : STATE.monkeys;
 }
+// R16a: local seeded generator so a friend's garden is stable for one day.
+function friendGardenRng(rank, day) {
+  let h = 2166136261;
+  const key = `${rank}|${day}`;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return () => {
+    h = (h + 0x6D2B79F5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 function enterFriendGarden(fr) {
-  if (!STATE.friendGardens[fr.rank]) {
+  const day = dayKey();
+  const garden = STATE.friendGardens[fr.rank];
+  if (!garden || garden.day !== day) {
     const now = Date.now();
-    const pots = ["pot_artemis", "pot_poseidon", "pot_pearl", "pot_frost", "pot_elf_f", "pot_gold"];
-    const seeds = ["flw_flame", "flw_red", "flw_rose", "flw_sunflower", "flw_snow", "flw_pink"];
-    const p1 = pots[fr.rank % pots.length], p2 = pots[(fr.rank + 2) % pots.length];
-    const s1 = seeds[fr.rank % seeds.length], s2 = seeds[(fr.rank + 3) % seeds.length];
+    const pots = ["pot_artemis", "pot_poseidon", "pot_pearl", "pot_frost", "pot_elf_f", "pot_gold", "pot_square_gold", "pot_artemis_classic"];
+    const seeds = ["flw_flame", "flw_red", "flw_rose", "flw_sunflower", "flw_snow", "flw_pink", "flw_marigold", "flw_radish"];
+    const decors = ["dec_clover", "dec_chime", "dec_fairy", "dec_mask"];
+    const bugSlots = [1, 5, 7];
+    const rng = friendGardenRng(fr.rank, day);
+    const pick = list => list[Math.floor(rng() * list.length)];
+    const p1 = pick(pots), p2 = pick(pots);
+    const s1 = pick(seeds), s2 = pick(seeds);
+    const decor1 = [pick(decors), pick(decors), pick(decors)], decor2 = pick(decors);
+    const bugPair = rng() < 0.5 ? ["bug_caterpillar", "bug_beetle"] : ["bug_beetle", "bug_caterpillar"];
     const mkRow = (f, p, s) => Array.from({ length: 9 }, (_, i) => ({
       pot: p, seed: s,
-      decor: f === 1 ? (i < 3 ? "dec_clover" : i < 6 ? "dec_chime" : "dec_fairy") : "dec_mask",
+      decor: f === 1 ? decor1[Math.floor(i / 3)] : decor2,
       plantedAt: (i % 2 === 0) ? now - SEEDS[s].growSec*3000 : now - 1500,
-      bug: (i === 1 || i === 5 || i === 7) ? (i % 2 === 1 ? "bug_caterpillar" : "bug_beetle") : null,
+      bug: bugSlots.includes(i) ? bugPair[bugSlots.indexOf(i) % bugPair.length] : null,
       wateredByMe: false, stolenByMe: false
     }));
     STATE.friendGardens[fr.rank] = {
+      day,
       floors: { 1: mkRow(1, p1, s1), 2: mkRow(2, p2, s2) },
       monkeys: { 1: { petId: "pet_monkey", fedUntil: 0, eatAnim: 0 }, 2: { petId: "pet_squirrel", fedUntil: 0, eatAnim: 0 } }
     };
@@ -278,14 +302,17 @@ function harvestPearlClam(cl) {
   return true;
 }
 
+const GREENHOUSE_ALCHEMY = {
+  crop_monster: { key: "fire", label: "Hoa Hỏa Sinh", color: "#ff9e7d", sprite: "material_fire" },
+  flw_marigold: { key: "fire", label: "Hoa Hỏa Sinh", color: "#ff9e7d", sprite: "material_fire" },
+  flw_jelly: { key: "water", label: "Hoa Thủy Sinh", color: "#7dd3fc", sprite: "material_water" },
+  flw_radish: { key: "water", label: "Hoa Thủy Sinh", color: "#7dd3fc", sprite: "material_water" },
+  flw_coral: { key: "sea", label: "Hoa Hải Sinh", color: "#a7f3d0", sprite: "material_sea" }
+};
 function harvestGreenhouseSlot(s) {
   if (!s.seed || getGrowthProgress(s) < 1) return false;
   const qty = 1 + Math.floor(Math.random() * 3);
-  const meta = s.seed === "crop_monster"
-    ? { key: "fire", label: "Hoa Hỏa Sinh", color: "#ff9e7d" }
-    : s.seed === "flw_jelly"
-      ? { key: "water", label: "Hoa Thủy Sinh", color: "#7dd3fc" }
-      : { key: "sea", label: "Hoa Hải Sinh", color: "#a7f3d0" };
+  const meta = GREENHOUSE_ALCHEMY[s.seed] || GREENHOUSE_ALCHEMY.flw_coral;
   STATE.alchemyFlowers[meta.key] += qty;
   STATE.gold += 1500 * qty;
   STATE.stats.harvested++;

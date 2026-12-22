@@ -27,6 +27,21 @@ function updateHUD() {
   document.getElementById("lbl-xu").textContent = fmt(STATE.xu) + " Z";
   document.getElementById("exp-bar-fill").style.width = Math.min(100, (STATE.exp / STATE.expNext) * 100) + "%";
   document.getElementById("lbl-arena-score").textContent = "Điểm: " + STATE.arenaScore;
+  const arenaAttempts = document.getElementById("lbl-arena-attempts");
+  const arenaButton = document.getElementById("btn-start-battle");
+  const usedArenaAttempts = STATE.daily?.arenaAttempts || 0;
+  if (arenaAttempts) arenaAttempts.textContent = `Lượt hôm nay: ${Math.min(3, usedArenaAttempts)}/3`;
+  if (arenaButton) {
+    const arenaLevel = 8; // MAP_LEVELS.arena (progression.js)
+    const blockedReason = STATE.battle.active ? "Đang giao chiến..."
+      : STATE.visitingFriend ? "Không thể đấu khi đang thăm bạn"
+      : STATE.forestBoss?.active ? "Boss đang xuất hiện"
+      : STATE.level < arenaLevel ? `Cần cấp ${arenaLevel}`
+      : usedArenaAttempts >= 3 ? "Hết lượt hôm nay" : "";
+    arenaButton.disabled = !!blockedReason;
+    arenaButton.textContent = blockedReason || "Khiêu Chiến Ngay";
+    arenaButton.title = blockedReason || "Bắt đầu trận đấu trường";
+  }
   document.getElementById("lbl-net").textContent = STATE.netEnergy;
 
   const pageLabel = STATE.floorBottom >= 20 ? "Tầng Mây 20 (Đỉnh Mây)" : `Tầng Mây ${STATE.floorBottom}${STATE.floorBottom<maxCloudFloor()?" & "+(STATE.floorBottom+1):""}`;

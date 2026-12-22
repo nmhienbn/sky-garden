@@ -436,8 +436,11 @@ function openAutoControlModal() {
       <div class="kvtm-modal-header">Điều khiển tự động</div>
       <div class="auto-ctrl-grid">
         <div class="auto-lbl white">Hình ảnh:</div>
-        <label class="kvtm-radio-label" data-ac-radio="quality:high"><span class="kvtm-radio ${ac.quality==='high'?'checked':''}"></span>Cao</label>
-        <label class="kvtm-radio-label" data-ac-radio="quality:low"><span class="kvtm-radio ${ac.quality==='low'?'checked':''}"></span>Thấp</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;grid-column:span 2;">
+          <label class="kvtm-radio-label" data-ac-radio="quality:auto"><span class="kvtm-radio ${ac.quality==='auto'?'checked':''}"></span>Tự động</label>
+          <label class="kvtm-radio-label" data-ac-radio="quality:high"><span class="kvtm-radio ${ac.quality==='high'?'checked':''}"></span>Cao</label>
+          <label class="kvtm-radio-label" data-ac-radio="quality:low"><span class="kvtm-radio ${ac.quality==='low'?'checked':''}"></span>Thấp</label>
+        </div>
 
         <div class="auto-lbl white">Âm thanh:</div>
         <label class="kvtm-radio-label" data-ac-radio="sound:1"><span class="kvtm-radio ${!SFX.muted?'checked':''}"></span>Bật</label>
@@ -495,7 +498,11 @@ function openAutoControlModal() {
       el.addEventListener("click", () => {
         const [k, v] = el.dataset.acRadio.split(":");
         SFX.click();
-        if (k === "quality") ac.quality = v;
+        if (k === "quality") {
+          ac.quality = v;
+          applyRenderScale(true);
+          if (typeof scheduleProgress === "function") scheduleProgress();
+        }
         else if (k === "sound") { const muted = (v === "0"); SFX.muted = muted; BGM.setMuted(muted); ac.sound = !muted; }
         else if (k === "guide") { ac.guide = (v === "1"); const sb = document.getElementById("sister-bubble"); if (sb) sb.style.display = ac.guide ? "" : "none"; }
         else if (k === "pet") ac.pet = (v === "1");
@@ -523,9 +530,11 @@ function openAutoControlModal() {
     });
     document.getElementById("btn-ac-default").addEventListener("click", () => {
       SFX.click();
-      Object.assign(ac, { quality:"high", sound:true, guide:true, pet:true, autoWater:false, autoFeed:false, autoCatchBug:false, autoHarvest:false, autoSeed:"", autoFert:"", butterflyHarvest:false, butterflyRelease:false });
+      Object.assign(ac, { quality:"auto", sound:true, guide:true, pet:true, autoWater:false, autoFeed:false, autoCatchBug:false, autoHarvest:false, autoSeed:"", autoFert:"", butterflyHarvest:false, butterflyRelease:false });
       SFX.muted = false; BGM.setMuted(false);
       const sb = document.getElementById("sister-bubble"); if (sb) sb.style.display = "";
+      applyRenderScale(true);
+      if (typeof scheduleProgress === "function") scheduleProgress();
       showToast("Đã khôi phục cài đặt mặc định!"); render();
     });
     document.getElementById("btn-ac-ok").addEventListener("click", () => {
@@ -537,41 +546,35 @@ function openAutoControlModal() {
 
 function openLeaderboardModal() {
   SFX.click();
-  let tab = "level";
-  const render = () => {
-    const friendsList = (typeof FRIENDS !== "undefined" ? FRIENDS : []).map((f, idx) => ({
-      name: f.name || ("Chủ Vườn " + (idx + 1)),
-      level: f.level || (420 + idx * 17),
-      gold: f.gold || (8500000 + (idx + 1) * 4250000),
-      me: false
-    }));
-    const all = [
-      ...friendsList,
-      { name: "Bạn (Chủ Vườn)", level: STATE.level, gold: STATE.gold, me: true }
-    ];
-    all.sort((a, b) => tab === "level" ? (b.level - a.level) : (b.gold - a.gold));
-    const rows = all.map((p, idx) => `
+  const friendsList = (typeof FRIENDS !== "undefined" ? FRIENDS : []).map((f, idx) => ({
+    name: f.name || ("Chủ Vườn " + (idx + 1)),
+    level: Number(f.lvl) || 0,
+    rank: Number(f.rank) || (idx + 1),
+    me: false
+  }));
+  const all = [
+    ...friendsList,
+    { name: "Bạn (Chủ Vườn)", level: STATE.level, rank: Infinity, me: true }
+  ];
+  all.sort((a, b) => (b.level - a.level) || (a.rank - b.rank));
+  const rows = all.map((p, idx) => `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;margin-bottom:6px;border-radius:10px;background:${p.me ? "linear-gradient(180deg,rgba(255,228,104,0.28),rgba(214,142,20,0.22))" : "rgba(7,35,68,0.52)"};border:1.5px solid ${p.me ? "#ffe468" : "rgba(130,210,255,0.28)"};">
         <div style="display:flex;align-items:center;gap:10px;">
           <span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-weight:900;font-size:12px;background:${idx===0?"#f7c52b":idx===1?"#cfd8e3":idx===2?"#d68a4c":"rgba(255,255,255,0.16)"};color:${idx<3?"#2b1600":"#fff"};">${idx + 1}</span>
           <span style="font-weight:800;font-size:13px;color:${p.me?"#fff29e":"#eef9ff"};">${p.name}</span>
         </div>
         <div style="font-weight:800;font-size:12px;color:#ffe866;">
-          ${tab === "level" ? `Cấp ${p.level}` : `${inlineIco("ico_coin", 14)}${fmt(p.gold)}`}
+          Cấp ${p.level}
         </div>
       </div>`).join("");
-    showModal(`
+  showModal(`
       <div class="kvtm-modal-header">Bảng Xếp Hạng Chủ Vườn</div>
-      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;">
-        <button type="button" class="kvtm-btn ${tab==="level"?"gold":"blue"}" id="lb-tab-lv" style="height:30px;font-size:12px;">Top Đẳng Cấp</button>
-        <button type="button" class="kvtm-btn ${tab==="gold"?"gold":"blue"}" id="lb-tab-gd" style="height:30px;font-size:12px;">Top Đại Gia Vàng</button>
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:6px;">
+        <button type="button" class="kvtm-btn gold" id="lb-tab-lv" style="height:30px;font-size:12px;">Top Đẳng Cấp</button>
       </div>
+      <div style="text-align:center;font-size:11.5px;color:#bfe8ff;margin-bottom:10px;">Bảng xếp hạng ngoại tuyến — hàng xóm mô phỏng, không phải người chơi trực tuyến.</div>
       <div style="max-height:290px;overflow-y:auto;padding-right:4px;">${rows}</div>
-    `);
-    document.getElementById("lb-tab-lv").onclick = () => { SFX.click(); tab = "level"; render(); };
-    document.getElementById("lb-tab-gd").onclick = () => { SFX.click(); tab = "gold"; render(); };
-  };
-  render();
+  `);
 }
 
 function r61QuestRewards(quests) {
@@ -709,42 +712,6 @@ function openLuckyWheelModal() {
   });
 }
 
-function openFriendVisitModal(fr) {
-  const rec = STATE.friendActions[fr.rank] || (STATE.friendActions[fr.rank] = { water: false, bug: false, steal: false });
-  showModal(`
-    <div class="kvtm-modal-header">Thăm Vườn ${fr.name}</div>
-    <div style="text-align:center;">
-      <img src="${ASSET_DATA[fr.sprite] || ""}" style="width:68px;height:68px;object-fit:contain;margin-bottom:4px;" />
-      <div style="font-weight:800;font-size:14px;color:#ffe854;">Hạng #${fr.rank} • Cấp ${fr.lvl}</div>
-      <div style="font-size:12px;color:#cbe8ff;margin:4px 0 12px;">Chọn tương tác tại khu vườn của ${fr.name}:</div>
-      <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
-        <div class="r74-action-group"><span class="r74-action-note">+200 Vàng</span><button type="button" class="kvtm-btn green" id="btn-fr-water" ${rec.water ? "disabled style='opacity:.5'" : ""}>${rec.water ? "Đã tưới cây ✓" : "Tưới cây"}</button></div>
-        <div class="r74-action-group"><span class="r74-action-note">+300 Vàng</span><button type="button" class="kvtm-btn blue" id="btn-fr-bug" ${rec.bug ? "disabled style='opacity:.5'" : ""}>${rec.bug ? "Đã bắt sâu ✓" : "Bắt sâu"}</button></div>
-        <div class="r74-action-group"><span class="r74-action-note">+500 Vàng</span><button type="button" class="kvtm-btn gold" id="btn-fr-steal" ${rec.steal ? "disabled style='opacity:.5'" : ""}>${rec.steal ? "Đã hái trộm ✓" : "Hái trộm"}</button></div>
-      </div>
-    </div>
-  `, true);
-  document.getElementById("btn-fr-water")?.addEventListener("click", () => {
-    if (rec.water || !claimFriendAction()) return; rec.water = true; STATE.gold += 200; gainExp(8); SFX.harvest();
-    showToast(`Đã tưới cây giúp ${fr.name}: +200 Vàng & +8 EXP!`); updateHUD(); openFriendVisitModal(fr);
-  });
-  document.getElementById("btn-fr-bug")?.addEventListener("click", () => {
-    if (rec.bug || !claimFriendAction()) return; rec.bug = true; STATE.gold += 300; STATE.clover += 1; STATE.stats.bugsCaught++; gainExp(10); SFX.harvest();
-    showToast(`Đã bắt sâu giúp ${fr.name}: +300 Vàng & +1 Cỏ 4 Lá!`); updateHUD(); openFriendVisitModal(fr);
-  });
-  document.getElementById("btn-fr-steal")?.addEventListener("click", () => {
-    if (rec.steal || !claimFriendAction()) return; rec.steal = true;
-    if (Math.random() < 0.72) {
-      STATE.gold += 500; SFX.harvest();
-      showToast(`Hái trộm thành công hoa chín của ${fr.name}: +500 Vàng!`);
-    } else {
-      SFX.hit();
-      showToast(`Ôi không! Khỉ giữ tầng của ${fr.name} phát hiện đuổi chạy mất dép!`);
-    }
-    updateHUD(); openFriendVisitModal(fr);
-  });
-}
-
 function openWarehouseModal(focusId = null) {
   const rows = WAREHOUSE_ITEMS.map(w => {
     const unitGold = 600;
@@ -827,8 +794,13 @@ function openGiftcodeModal() {
 }
 
 function openProfileModal() {
+  const account=typeof AUTH!=='undefined'?AUTH.profile:null;
+  const provider=account?.provider||'local';
+  const providerLabel=provider==='demo'?'Demo đầy đủ tính năng':provider==='google'?'Google':'Offline';
+  const accountHTML=account?`<div class="account-card"><span class="account-badge ${provider==='demo'?'demo':''}">${providerLabel}</span> <b>${authEscapeHTML(account.name)}</b>${account.email?`<br>${authEscapeHTML(account.email)}`:''}<br>Bản lưu: <code>${authEscapeHTML(SAVE_KEY)}</code>${provider==='demo'?'<br>Tài nguyên, 20 tầng mây, Ngũ Sắc, chiến binh cấp 100 và các khu vực đã được mở để kiểm thử.':''}</div>`:'';
   showModal(`
     <div class="kvtm-modal-header">Hồ Sơ Nhà Vườn</div>
+    ${accountHTML}
     <div style="text-align:left;font-size:13px;line-height:1.7;background:rgba(7,38,82,0.55);padding:12px 16px;border-radius:12px;">
       <div>Nhà vườn: <b style="color:#ffe854;">亀 (Cấp ${STATE.level})</b> • EXP: <b>${fmt(STATE.exp)} / ${fmt(STATE.expNext)}</b></div>
       <div>Tài sản: <b style="color:#ffe854;">${fmt(STATE.gold)} Vàng</b> • <b style="color:#8cff5c;">${fmt(STATE.clover)} Cỏ 4 Lá</b> • <b style="color:#ffd166;">${STATE.xu} Zing Xu</b></div>
@@ -840,12 +812,19 @@ function openProfileModal() {
     <div class="r12-save-info" id="save-status">${saveStatusText()}</div>
     <div style="display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-bottom:6px"><button class="kvtm-btn blue" id="garden-log">Sổ khu vườn</button><button class="kvtm-btn gold" id="farm-book">Bộ sưu tập</button></div>
     <div style="display:flex;justify-content:center;gap:7px;flex-wrap:wrap"><button class="kvtm-btn green" id="save-now">Lưu ngay</button><button class="kvtm-btn blue" id="save-export">Xuất bản lưu</button><button class="kvtm-btn gold" id="save-import">Nhập bản lưu</button><input id="save-file" type="file" accept=".json,application/json" hidden></div>
+    <div class="account-actions"><button class="kvtm-btn blue" id="account-switch">Đổi nhà vườn / Đăng xuất</button>${provider==='demo'?'<button class="kvtm-btn gold" id="account-arena">Thử Đấu Trường</button><button class="kvtm-btn blue" id="account-clouds">Tầng mây 19–20</button><button class="kvtm-btn blue" id="account-firefly">Nhà Đom Đóm</button><button class="kvtm-btn account-danger" id="account-reset">Đặt lại dữ liệu Demo</button>':''}</div>
   `, true);
   document.getElementById('garden-log').onclick=()=>openGardenLogModal();document.getElementById('farm-book').onclick=()=>openFarmBookModal();
   document.getElementById('save-now').onclick=()=>{showToast(writeProgress()?'Đã lưu tiến trình.':'Không thể lưu; hãy xuất bản lưu.');document.getElementById('save-status').textContent=saveStatusText();};
   document.getElementById('save-export').onclick=exportProgress;
   document.getElementById('save-import').onclick=()=>document.getElementById('save-file').click();
   document.getElementById('save-file').onchange=e=>importProgress(e.target.files[0]);
+  document.getElementById('account-switch').onclick=logoutProfile;
+  const go=(map,floor)=>{STATE.visitingFriend=null;STATE.map=map;if(map==='clouds')STATE.floorBottom=floor;if(map==='mushroom')STATE.mushroomFloor=floor;closeModal();updateHUD();renderDock();};
+  const arenaButton=document.getElementById('account-arena');if(arenaButton)arenaButton.onclick=()=>go('arena',1);
+  const cloudsButton=document.getElementById('account-clouds');if(cloudsButton)cloudsButton.onclick=()=>go('clouds',19);
+  const fireflyButton=document.getElementById('account-firefly');if(fireflyButton)fireflyButton.onclick=()=>go('mushroom',5);
+  const resetButton=document.getElementById('account-reset');if(resetButton)resetButton.onclick=()=>{if(confirm('Đặt lại toàn bộ dữ liệu Demo về trạng thái đầy đủ tính năng ban đầu? Hồ sơ Offline/Google không bị ảnh hưởng.'))resetDemoProfile();};
 }
 
 function openPortalModal() {
@@ -1130,7 +1109,7 @@ function openCropInfoModal(slot){
 }
 function openGuardianInfoModal(f,x,y){const st=guardianStatus(f);if(!st||STATE.visitingFriend)return;showModal(`<div class="kvtm-modal-header">Thú giữ tầng ${f}</div><div class="farm-info"><img class="farm-pet" src="${ASSET_DATA[st.pet.sprite]}"><div><b>${st.pet.name}</b><div>${st.active?'Đang bảo vệ · còn '+durationText(st.seconds):'Đang đói'}</div><div>EXP thu hoạch: +${st.bonus}%</div><div>Chuối trong kho: ${STATE.inventory.item_banana||0}</div></div></div><div class="farm-note">1 nải chuối / 30 phút. Tự bắt sâu trên tầng này khi đang chơi tại vườn mây. Không tự kiếm thưởng khi game đã đóng.</div><div class="farm-actions"><button class="kvtm-btn green" id="farm-feed" ${st.active||!STATE.inventory.item_banana?'disabled':''}>Cho ăn</button></div>`,true);document.getElementById('farm-feed').onclick=()=>{feedMonkey(f,x,y);writeProgress();openGuardianInfoModal(f,x,y);};}
 function openPotForgeModal(){const names={copper:'Đồng',silver:'Bạc',gold:'Vàng'};const rows=POT_RECIPES.map(r=>{const q=potForgeQuote(r.id);return `<div class="farm-row"><img src="${ASSET_DATA[POTS[r.id].sprite]}"><div><b>${POTS[r.id].name}</b><small>Cấp ${r.level} · ${fmt(r.gold)} Vàng<br>${r.wood} gỗ · ${r.amount} quặng ${names[r.ore]}<br>${q.reason||'Đủ nguyên liệu'}</small></div><button class="kvtm-btn gold" data-forge-pot="${r.id}" ${q.ok?'':'disabled'}>Đúc</button></div>`;}).join('');showModal(`<div class="kvtm-modal-header">Lò đúc chậu</div><div class="farm-note">Gỗ: ${WAREHOUSE_ITEMS.find(w=>w.id==='wh_log').count} · Đồng: ${STATE.ores.copper} · Bạc: ${STATE.ores.silver} · Quặng vàng: ${STATE.ores.gold}<br>Đúc thành công 100% nếu đủ nguyên liệu. Chậu mới được đưa vào kho.</div>${rows}<div class="farm-actions"><button class="kvtm-btn blue" id="forge-profile">Hồ sơ</button></div>`,true);document.querySelectorAll('[data-forge-pot]').forEach(b=>b.onclick=()=>{if(forgePot(b.dataset.forgePot)){updateHUD();renderDock();writeProgress();showToast('Đã đúc chậu thành công!');}openPotForgeModal();});document.getElementById('forge-profile').onclick=openProfileModal;}
-function openFarmBookModal(tab='flowers',page=0){const flowers=tab==='flowers',entries=Object.values(flowers?SEEDS:POTS),size=5,max=Math.ceil(entries.length/size),p=Math.max(0,Math.min(max-1,page)),book=farmBook();const discovered=entries.filter(e=>flowers?(book.harvests[e.id]||0)>0:potOwnedCount(e.id)>0).length;const rows=entries.slice(p*size,p*size+size).map(e=>{const n=flowers?book.harvests[e.id]||0:potOwnedCount(e.id);return `<div class="farm-row"><img src="${ASSET_DATA[e.sprite]}"><div><b>${e.name}</b><small>${flowers?`Cấp ${SEED_LEVELS[e.id]} · ${durationText(e.growSec)} · Thu hoạch từ R13: ${n}`:`Cấp ${potRequired(e.id)} · Sở hữu: ${n} · +${e.goldBonus}% Vàng / +${e.expBonus}% EXP`}</small></div><span class="farm-count">${n>0?'✓':'—'}</span></div>`;}).join('');showModal(`<div class="kvtm-modal-header">Bộ sưu tập nhà vườn</div><div class="farm-actions"><button class="kvtm-btn ${flowers?'green':'blue'}" id="book-flowers">Hoa</button><button class="kvtm-btn ${flowers?'blue':'green'}" id="book-pots">Chậu</button></div><div class="farm-note">${discovered}/${entries.length} ${flowers?'giống đã thu hoạch từ R13':'loại chậu đang sở hữu'} · Không cấp thưởng tự động.${flowers?'':'<br>3 chậu cùng loại (mở từ cấp 35 trở lên) trong một khu trồng: +5% Vàng và EXP cho các chậu đó.'}</div>${rows}<div class="farm-actions"><button class="kvtm-btn blue" id="book-prev" ${p===0?'disabled':''}>Trước</button><span>${p+1}/${max}</span><button class="kvtm-btn blue" id="book-next" ${p===max-1?'disabled':''}>Sau</button></div><div class="farm-actions"><button class="kvtm-btn gold" id="book-forge">Đúc chậu</button><button class="kvtm-btn green" id="book-profile">Hồ sơ</button></div>`,true);document.getElementById('book-flowers').onclick=()=>openFarmBookModal('flowers');document.getElementById('book-pots').onclick=()=>openFarmBookModal('pots');document.getElementById('book-prev').onclick=()=>openFarmBookModal(tab,p-1);document.getElementById('book-next').onclick=()=>openFarmBookModal(tab,p+1);document.getElementById('book-profile').onclick=openProfileModal;document.getElementById('book-forge').onclick=openPotForgeModal;}
+function openFarmBookModal(tab='flowers',page=0){const flowers=tab==='flowers',entries=Object.values(flowers?SEEDS:POTS),size=5,max=Math.ceil(entries.length/size),p=Math.max(0,Math.min(max-1,page)),book=farmBook();const discovered=entries.filter(e=>flowers?(book.harvests[e.id]||0)>0:potOwnedCount(e.id)>0).length;const rows=entries.slice(p*size,p*size+size).map(e=>{const n=flowers?book.harvests[e.id]||0:potOwnedCount(e.id);return `<div class="farm-row"><img src="${ASSET_DATA[e.sprite]}"><div><b>${e.name}</b><small>${flowers?`Cấp ${SEED_LEVELS[e.id]} · ${durationText(e.growSec)} · Thu hoạch từ R13: ${n}`:`Cấp ${potRequired(e.id)} · Sở hữu: ${n} · +${e.goldBonus}% Vàng / +${e.expBonus}% EXP`}</small></div><span class="farm-count">${n>0?'✓':'—'}</span></div>`;}).join('');showModal(`<div class="kvtm-modal-header">Bộ sưu tập nhà vườn</div><div class="farm-actions"><button class="kvtm-btn ${flowers?'green':'blue'}" id="book-flowers">Hoa</button><button class="kvtm-btn ${flowers?'blue':'green'}" id="book-pots">Chậu</button></div><div class="farm-note">${discovered}/${entries.length} ${flowers?'giống đã thu hoạch từ R13':'loại chậu đang sở hữu'} · Không cấp thưởng tự động.${flowers?'':'<br>3 chậu cùng loại (mở từ cấp 35 trở lên) trong một khu trồng: +5% Vàng và EXP cho các chậu đó.'}</div>${rows}<div class="farm-actions"><button class="kvtm-btn blue" id="book-prev" ${p===0?'disabled':''}>Trước</button><span>${p+1}/${max}</span><button class="kvtm-btn blue" id="book-next" ${p===max-1?'disabled':''}>Sau</button></div><div class="farm-actions"><button class="kvtm-btn gold" id="book-forge">Đúc chậu</button><button class="kvtm-btn green" id="book-profile">Hồ sơ</button></div>`,true,"farm-book-modal");document.getElementById('book-flowers').onclick=()=>openFarmBookModal('flowers');document.getElementById('book-pots').onclick=()=>openFarmBookModal('pots');document.getElementById('book-prev').onclick=()=>openFarmBookModal(tab,p-1);document.getElementById('book-next').onclick=()=>openFarmBookModal(tab,p+1);document.getElementById('book-profile').onclick=openProfileModal;document.getElementById('book-forge').onclick=openPotForgeModal;}
 
 function openCropFertilizerModal(slot){
  if(!ownedPlot(slot)||!slot.seed)return;const ready=getGrowthProgress(slot)>=1,items=Object.values(FERTILIZERS).filter(f=>(STATE.inventory[f.id]||0)>0);

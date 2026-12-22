@@ -1,7 +1,7 @@
 // ===== MODALS =====
 function showModal(html, compact = false, extraClass = "") {
   const box = document.getElementById("modal-box");
-  box.classList.remove("equip-theme", "confirm-dialog", "shop-classic", "buy-classic", "wood-confirm", "expedition-map", "stage-scroll", "battle-vs-modal", "result-banner", "theme-brown", "theme-blue", "quest-classic", "auto-classic", "quest-receipt");
+  box.classList.remove("equip-theme", "confirm-dialog", "shop-classic", "buy-classic", "wood-confirm", "expedition-map", "stage-scroll", "battle-vs-modal", "result-banner", "theme-brown", "theme-blue", "quest-classic", "auto-classic", "quest-receipt", "farm-book-modal");
   if (extraClass) box.classList.add(extraClass);
   if (html.includes('class="dq-list"')) box.classList.add("quest-classic");
   if (html.includes('class="auto-ctrl-grid"')) box.classList.add("auto-classic");
@@ -22,7 +22,7 @@ function showModal(html, compact = false, extraClass = "") {
 
 function showConfirmModal({ theme = "brown", title = "Chú ý", message = "", yesText = "Đồng ý", noText = "Hủy", onYes = null, onNo = null }) {
   const box = document.getElementById("modal-box");
-  box.classList.remove("equip-theme", "compact", "shop-classic", "buy-classic", "wood-confirm", "expedition-map", "stage-scroll", "battle-vs-modal", "result-banner", "theme-brown", "theme-blue", "quest-classic", "auto-classic", "quest-receipt");
+  box.classList.remove("equip-theme", "compact", "shop-classic", "buy-classic", "wood-confirm", "expedition-map", "stage-scroll", "battle-vs-modal", "result-banner", "theme-brown", "theme-blue", "quest-classic", "auto-classic", "quest-receipt", "farm-book-modal");
   box.classList.add("confirm-dialog", theme === "blue" ? "theme-blue" : "theme-brown");
   box.innerHTML =
     `<div class="kvtm-modal-header">${title}</div>` +
@@ -46,7 +46,7 @@ function showConfirmModal({ theme = "brown", title = "Chú ý", message = "", ye
     if (onNo) onNo(); else closeModal();
   });
 }
-function closeModal() { SFX.click(); document.getElementById("modal-backdrop").classList.add("hidden"); }
+function closeModal() { SFX.click(); document.getElementById("modal-backdrop").classList.add("hidden"); document.getElementById("modal-box").classList.remove("farm-book-modal"); }
 
 function openKingdomModal() {
   if(!canEnterMap("twilight"))return;
