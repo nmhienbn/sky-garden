@@ -72,7 +72,7 @@ function bindControls() {
           ${snapUrl ? `<img src="${snapUrl}" style="width:100%;height:144px;object-fit:cover;display:block;" alt="Ảnh khu vườn" />` : `<div style="height:144px;display:flex;align-items:center;justify-content:center;color:#fff;">Ảnh Khu Vườn</div>`}
         </div>
         <div style="flex:1;min-width:0;font-size:12.5px;line-height:1.55;color:#fff8dc;font-weight:600;text-shadow:0 1px 2px #000;">
-          Chụp ảnh offline để nhận <span style="color:#ffe45e;font-weight:800;">Tiền Vàng</span>, <span style="color:#8dff70;font-weight:800;">Điểm Kinh Nghiệm</span> và <span style="color:#7ef4ff;font-weight:800;">Cỏ 4 Lá</span>. Mỗi ngày nhận quà lên tới 3 lần chia sẻ cùng bạn bè!
+          Chụp ảnh offline để nhận <span style="color:#ffe45e;font-weight:800;">Tiền Vàng</span>, <span style="color:#8dff70;font-weight:800;">Điểm Kinh Nghiệm</span> và <span style="color:#7ef4ff;font-weight:800;">Cỏ 4 Lá</span>. Mỗi ngày nhận quà 1 lần chia sẻ cùng bạn bè!
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
             <button type="button" class="kvtm-btn green" id="btn-snap-share">Đồng ý</button>
             <button type="button" class="kvtm-btn blue" id="btn-snap-dl">Tải ảnh PNG</button>
@@ -87,6 +87,7 @@ function bindControls() {
       showToast("Đã tải ảnh khu vườn PNG về máy!");
     });
     document.getElementById("btn-snap-share").addEventListener("click", () => {
+      if (STATE.visitingFriend) { showToast("Không thể nhận quà chụp ảnh khi đang thăm vườn bạn."); return; }
       syncDaily();
       if(STATE.daily.photoClaims>=1){showToast("Đã nhận quà chụp ảnh hôm nay.");return;}
       STATE.daily.photoClaims++; STATE.gold += 100; STATE.clover += 1;
@@ -323,7 +324,8 @@ function bindControls() {
   document.getElementById("btn-chest-equip").addEventListener("click", () => { hideChestMenu(); SFX.click(); openWarriorUpgradeModal(0); });
   document.getElementById("chip-mush-book").addEventListener("click", openQuestsModal);
   document.getElementById("btn-profile-info").addEventListener("click", openProfileModal);
-  // Arena has no challenge button — only Warrior Equipment & Upgrade
+  const arenaButton = document.getElementById("btn-start-battle");
+  if (arenaButton) arenaButton.addEventListener("click", startArenaBattle);
   document.getElementById("btn-clear-tool").addEventListener("click", () => { STATE.selectedTool = null; SFX.click(); updateHUD(); });
   document.getElementById("btn-dock-min").addEventListener("click", () => {
     SFX.click();

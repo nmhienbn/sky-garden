@@ -1,0 +1,66 @@
+/* R14 profile gate and account UI. Fixed desktop stage, bitmap-first styling. */
+#auth-screen {
+  position: absolute; inset: 0; z-index: 70;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; background: #163c67;
+}
+#auth-screen.hidden { display: none; }
+#auth-screen .auth-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#auth-screen .auth-shade { position: absolute; inset: 0; background: rgba(7, 29, 62, .42); }
+#auth-screen .auth-panel {
+  position: relative; z-index: 2; width: 474px; max-height: 566px; overflow-y: auto;
+  padding: 16px 26px 18px; text-align: center; color: #fff8dc;
+  background: #103f68f2; border: 2px solid #d9b65c; border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5), inset 0 0 0 2px #173e68;
+  font-size: 12px; line-height: 1.45;
+}
+#auth-screen .auth-brand { position: relative; width: 320px; height: 112px; margin: -4px auto 0; }
+#auth-screen .auth-wreath { position: absolute; width: 142px; height: 142px; left: -16px; top: -22px; object-fit: contain; opacity: .92; }
+#auth-screen .auth-logo { position: absolute; z-index: 2; width: 276px; left: 28px; top: 16px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.55)); }
+#auth-screen .auth-jack { position: absolute; z-index: 3; width: 60px; height: 82px; right: 3px; bottom: -9px; object-fit: contain; }
+#auth-screen .auth-title { color: #ffe783; font-family: "Baloo 2", "Be Vietnam Pro", sans-serif; font-weight: 800; font-size: 25px; line-height: 1.1; text-shadow: 0 2px 0 #6d3b12, 0 3px 5px #000; }
+#auth-screen .auth-subtitle { color: #bcecff; font-size: 11px; margin: 2px 0 9px; }
+#auth-screen .auth-copy { margin: 5px 0 10px; color: #effaff; }
+#auth-screen .google-signin-button { display: flex; justify-content: center; min-height: 0; margin: 4px auto; color-scheme: light; }
+#auth-screen .google-signin-button:empty { display: none; }
+#auth-screen .auth-btn {
+  display: block; width: 292px; max-width: 100%; height: 35px; margin: 7px auto 0;
+  border: 0; border-radius: 3px; padding: 0 14px; color: #fffbe8;
+  background: var(--r7-small_gold, #b96d22) center/100% 100% no-repeat;
+  font-family: "Be Vietnam Pro", Arial, sans-serif; font-size: 12px; font-weight: 800;
+  text-shadow: 0 1px 2px #3b210c; box-shadow: none;
+}
+#auth-screen .auth-btn.demo { background-image: var(--r7-green, linear-gradient(#8bd34c,#388523)); }
+#auth-screen .auth-btn.local { background-image: var(--r7-blue, linear-gradient(#4aa8dc,#1d5f9e)); }
+#auth-screen .auth-btn.google { background: #fff; color: #36506c; text-shadow: none; border: 1px solid #b8c9d8; }
+#auth-screen .auth-btn:hover:not(:disabled) { filter: brightness(1.1); }
+#auth-screen .auth-btn:active:not(:disabled) { transform: translateY(1px); }
+#auth-screen .auth-btn:disabled { filter: grayscale(.7); opacity: .66; }
+#auth-screen .auth-btn.hidden { display: none; }
+#auth-screen .auth-note { min-height: 28px; margin: 5px auto 0; max-width: 350px; color: #c7e9ff; font-size: 10px; line-height: 1.35; }
+#auth-screen .auth-divider { display: flex; align-items: center; gap: 9px; width: 300px; max-width: 90%; margin: 8px auto 3px; color: #9ed7ed; font-size: 10px; }
+#auth-screen .auth-divider::before, #auth-screen .auth-divider::after { content: ""; height: 1px; flex: 1; background: #6ca5bd; }
+#auth-screen .auth-footnote { margin: 12px auto 0; padding-top: 8px; max-width: 370px; border-top: 1px solid #4c7e9c; color: #b9dcec; font-size: 10px; line-height: 1.4; }
+
+#profile-strip {
+  width: 104px; min-width: 0; margin-top: 2px; padding: 2px 4px;
+  display: flex; align-items: center; justify-content: space-between; gap: 3px;
+  background: rgba(8, 44, 78, .88); border: 1px solid #82b7ca; border-radius: 3px;
+  color: #fff4c9; font-size: 8px; line-height: 1.2;
+}
+#profile-strip #lbl-profile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#profile-strip #lbl-profile-kind { flex: 0 0 auto; color: #b9e7ff; font-size: 7px; letter-spacing: .2px; }
+#profile-strip #lbl-profile-kind[data-provider="demo"] { color: #ffe66d; }
+#profile-strip #lbl-profile-kind[data-provider="google"] { color: #9eff9a; }
+
+.arena-actions { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.arena-actions .kvtm-btn { min-width: 142px; height: 30px; font-size: 12px; }
+.arena-actions .kvtm-btn:disabled { filter: grayscale(.75); opacity: .7; }
+.arena-attempts { color: #fff6c9; font-size: 10px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+
+#modal-box .account-card { margin: 6px 0; padding: 8px 10px; text-align: left; background: #124e70b8; border: 1px solid #75b7c0; border-radius: 6px; color: #e7f8ff; font-size: 11px; line-height: 1.5; }
+#modal-box .account-card b { color: #ffe99a; }
+#modal-box .account-badge { display: inline-block; padding: 0 5px; border-radius: 3px; background: #246486; color: #c8f2ff; font-size: 9px; font-weight: 800; }
+#modal-box .account-badge.demo { background: #8b651d; color: #fff0a6; }
+#modal-box .account-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
+#modal-box .account-danger { color: #ffd0c2; }

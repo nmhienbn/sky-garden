@@ -1,5 +1,5 @@
 {
-  "baseline": "KVTM_R7_6_Asset_Integration.html",
+  "baseline": "release/KVTM_R7_6_Original.html",
   "baseline_sha256": "614c79bba24fb32beeaff7ea8c54056d38e8315e48aacea84156eccf8f9deecd",
   "logical_references": 483,
   "registry_entries": 414,
@@ -5322,6 +5322,7 @@
     }
   ],
   "script_order": [
+    "src/core/auth-config.js",
     "src/assets/registry.js",
     "src/core/runtime.js",
     "src/platform/audio.js",
@@ -5343,15 +5344,19 @@
     "src/core/cloud-progression.js",
     "src/gameplay/farming.js",
     "src/core/persistence.js",
+    "src/core/auth.js",
+    "src/core/demo.js",
     "src/core/bootstrap.js",
     "src/ui/r7-art-renderer.js"
   ],
   "stylesheet_order": [
     "src/styles/base.css",
     "src/styles/r7-theme.css",
-    "src/styles/refinements.css"
+    "src/styles/refinements.css",
+    "src/styles/auth.css"
   ],
   "external_resources": [
-    "Google Fonts: Baloo 2, Be Vietnam Pro (external in original HTML, not embedded)"
+    "Google Fonts: Baloo 2, Be Vietnam Pro (external in original HTML, not embedded)",
+    "Google Identity Services: https://accounts.google.com/gsi/client (optional; loaded only when googleClientId is configured)"
   ]
 }

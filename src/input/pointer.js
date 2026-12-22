@@ -425,7 +425,7 @@ gameShell.addEventListener("mousedown", e => {
         if (Math.hypot(x - a.x, y - a.y) < 42) {
           if (chestMenu) chestMenu.classList.add("hidden");
           SFX.click();
-          openEquipmentModal(wi);
+          openWarriorUpgradeModal(wi);
           return;
         }
       }

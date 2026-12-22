@@ -1,7 +1,56 @@
 let lastTime = performance.now(), secAcc = 0;
+let gameLoopActive = false, gameLoopFrame = 0, gameLoopUnlocked = false;
+let perfWindowStart = lastTime, perfWindowFrames = 0, perfWindowMs = 0;
+const DRIFT_CLOUDS = [
+  { sp: "sky_cloud_1", y: 82,  w: 165, h: 72, spd: 11, off: 60,  a: 0.72 },
+  { sp: "sky_cloud_2", y: 158, w: 140, h: 62, spd: 8,  off: 420, a: 0.62 },
+  { sp: "sky_cloud_3", y: 110, w: 128, h: 56, spd: 14, off: 760, a: 0.68 }
+];
+const PERCH_SPOTS_LOW = [
+  { x: 145, y: 266 }, { x: 162, y: 358 }, { x: 148, y: 452 },
+  { x: 245, y: 262 }, { x: 380, y: 262 }, { x: 512, y: 262 }, { x: 645, y: 262 }, { x: 778, y: 262 },
+  { x: 245, y: 462 }, { x: 380, y: 462 }, { x: 512, y: 462 }, { x: 645, y: 462 }, { x: 778, y: 462 }
+];
+const PERCH_SPOTS_PEAK = [
+  { x: 175, y: 312 }, { x: 148, y: 452 },
+  { x: 245, y: 462 }, { x: 380, y: 462 }, { x: 512, y: 462 }, { x: 645, y: 462 }, { x: 778, y: 462 }
+];
+function resetPerfWindow(now = performance.now()) {
+  perfWindowStart = now;
+  perfWindowFrames = 0;
+  perfWindowMs = 0;
+}
+function startGameLoop() {
+  gameLoopUnlocked = true;
+  if (gameLoopActive) return;
+  if (typeof document !== "undefined" && document.hidden) return;
+  gameLoopActive = true;
+  lastTime = performance.now();
+  secAcc = 0;
+  resetPerfWindow(lastTime);
+  gameLoopFrame = requestAnimationFrame(gameLoop);
+}
+function stopGameLoop() {
+  gameLoopActive = false;
+  if (gameLoopFrame && typeof cancelAnimationFrame === "function") cancelAnimationFrame(gameLoopFrame);
+  gameLoopFrame = 0;
+}
 function gameLoop(now) {
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  gameLoopFrame = 0;
+  if (!gameLoopActive) return;
+  const rawDt = Math.max(0, (now - lastTime) / 1000);
+  const dt = Math.min(0.05, rawDt);
   lastTime = now; const t = now / 1000;
+  const hiddenGap = typeof document !== "undefined" && document.hidden;
+  if (usableFrameSample(rawDt, hiddenGap)) {
+    perfWindowFrames++;
+    perfWindowMs += rawDt * 1000;
+  }
+  if (now - perfWindowStart >= 1000) {
+    const average = perfWindowFrames ? perfWindowMs / perfWindowFrames : 16.7;
+    if (configuredRenderQuality() === "auto" && updateAdaptiveQuality(adaptiveQuality, average, now)) applyRenderScale();
+    resetPerfWindow(now);
+  }
 
   secAcc += dt;
   if (secAcc >= 1) {
@@ -29,16 +78,15 @@ function gameLoop(now) {
     shX = (Math.random() - 0.5) * mag * 2;
     shY = (Math.random() - 0.5) * mag * 2;
   }
-  ctx.setTransform(2, 0, 0, 2, shX * 2, shY * 2);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
+  ctx.setTransform(renderScale, 0, 0, renderScale, shX * renderScale, shY * renderScale);
+  syncCanvasSmoothing();
   ctx.clearRect(-20, -20, VW + 40, VH + 40);
 
   const mushBg = STATE.mushroomFloor === 3 ? "bg_pearl_lagoon" : STATE.mushroomFloor === 4 ? "bg_mushroom_greenhouse" : STATE.mushroomFloor === 5 ? "bg_firefly_house" : "bg_mushroom";
   const groundBg = { winter: "bg_winter", lakeside: "bg_lakeside_night", spring: "bg_spring_meadow", twilight: "bg_twilight" }[STATE.bgTheme] || "bg_winter";
   const cloudBg  = { winter: (STATE.floorBottom >= 17 ? "bg_sky_night_hd" : "bg_sky"), lakeside: "bg_sky_night_hd", spring: "bg_sky_spring_hd", twilight: "bg_twilight" }[STATE.bgTheme] || "bg_sky";
   const bgKey = { ground: groundBg, clouds: cloudBg, twilight: "bg_twilight", arena: "bg_arena", mushroom: mushBg, forest: "bg_wood_forest", mine: "bg_gold_mine" }[STATE.map];
-  if (IMAGES[bgKey]) ctx.drawImage(IMAGES[bgKey], 0, 0, VW, VH);
+  if (imageReady(IMAGES[bgKey])) ctx.drawImage(IMAGES[bgKey], 0, 0, VW, VH);
 
   // ===== MAP 1: SÂN MÙA ĐÔNG (EXACT 1:1 image_bf4657.jpg) =====
   if (STATE.map === "ground") {
@@ -47,9 +95,12 @@ function gameLoop(now) {
     drawSprite("bean_base", 150, 465, 128, 210);
     // Subtle natural ground contact shadow under beanstalk roots (no cloud covering the base!)
     ctx.save();
-    const rs = ctx.createRadialGradient(150, 534, 8, 150, 534, 62);
-    rs.addColorStop(0, "rgba(18, 42, 24, 0.38)");
-    rs.addColorStop(1, "rgba(18, 42, 24, 0)");
+    const rs = cachedGradient("ground-root-shadow", () => {
+      const g = ctx.createRadialGradient(150, 534, 8, 150, 534, 62);
+      g.addColorStop(0, "rgba(18, 42, 24, 0.38)");
+      g.addColorStop(1, "rgba(18, 42, 24, 0)");
+      return g;
+    });
     ctx.fillStyle = rs;
     ctx.beginPath(); ctx.ellipse(150, 534, 62, 14, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
@@ -122,9 +173,12 @@ function gameLoop(now) {
 
     // 1:1 Golden Crystal Baby Goat perched on mossy snow mound (image_49d83b.png — NO ugly circle!)
     ctx.save();
-    const gg = ctx.createRadialGradient(734, 412, 6, 734, 412, 42);
-    gg.addColorStop(0, "rgba(255, 215, 70, 0.42)");
-    gg.addColorStop(1, "rgba(255, 215, 70, 0)");
+    const gg = cachedGradient("ground-goat-glow", () => {
+      const g = ctx.createRadialGradient(734, 412, 6, 734, 412, 42);
+      g.addColorStop(0, "rgba(255, 215, 70, 0.42)");
+      g.addColorStop(1, "rgba(255, 215, 70, 0)");
+      return g;
+    });
     ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(734, 412, 42, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     drawSprite("pet_golden_goat", 734, 418 + Math.sin(t * 2.2) * 1.5, 76, 76);
@@ -134,11 +188,11 @@ function gameLoop(now) {
     v.timer -= dt;
     if (v.phase === "idle" && v.timer <= 0) {
       const picks = [
-        { name: "Nguyễn Hoàng Quốc Th...", sprite: "char_girl", greet: "Vườn nhà bạn đẹp quá!" },
-        { name: "Vua cutegavip1101", sprite: "char_cowboy", greet: "Ghé thăm khu vườn tuyết nè!" }
+        { friend: FRIENDS[1], greet: "Vườn nhà bạn đẹp quá!" },
+        { friend: FRIENDS[0], greet: "Ghé thăm khu vườn tuyết nè!" }
       ];
       const p = picks[Math.floor(Math.random() * picks.length)];
-      v.name = p.name; v.sprite = p.sprite; v.greet = p.greet;
+      v.name = p.friend.name; v.sprite = p.friend.sprite; v.greet = p.greet;
       v.x = 960; v.targetX = 580 + Math.random() * 70; v.phase = "enter"; v.active = true;
     } else if (v.phase === "enter") {
       v.x -= 68 * dt;
@@ -195,22 +249,21 @@ function gameLoop(now) {
       ctx.restore();
     }
 
-    if (STATE.bgTheme === "winter") STATE.snowflakes.forEach(s => {
-      s.y += s.sp * dt; s.x += (s.dr + Math.sin(t + s.y * 0.02) * 9) * dt;
-      if (s.y > VH + 16) { s.y = -16; s.x = Math.random() * VW; }
-      drawSprite("vfx_snowflake", s.x, s.y, s.r, s.r, 0.65);
-    });
+    if (STATE.bgTheme === "winter") {
+      const snowCount = ambientParticleCount(STATE.snowflakes.length, currentAmbientDensity());
+      for (let i = 0; i < snowCount; i++) {
+        const s = STATE.snowflakes[i];
+        s.y += s.sp * dt; s.x += (s.dr + Math.sin(t + s.y * 0.02) * 9) * dt;
+        if (s.y > VH + 16) { s.y = -16; s.x = Math.random() * VW; }
+        drawSprite("vfx_snowflake", s.x, s.y, s.r, s.r, 0.65);
+      }
+    }
   }
 
   // ===== MAP 2: CÁC TẦNG MÂY (1:1 image_f6d16a.png — Bệ mây uốn ôm vào thân cây đậu!) =====
   if (STATE.map === "clouds") {
     // Gentle stylized drifting sky clouds (mây bay cổ tích) across upper cloud sky
-    const driftClouds = [
-      { sp: "sky_cloud_1", y: 82,  w: 165, h: 72, spd: 11, off: 60,  a: 0.72 },
-      { sp: "sky_cloud_2", y: 158, w: 140, h: 62, spd: 8,  off: 420, a: 0.62 },
-      { sp: "sky_cloud_3", y: 110, w: 128, h: 56, spd: 14, off: 760, a: 0.68 }
-    ];
-    for (const dc of driftClouds) {
+    for (const dc of DRIFT_CLOUDS) {
       const cx = ((t * dc.spd + dc.off) % (972 + 260)) - 130;
       const cy = dc.y + Math.sin(t * 0.8 + dc.off) * 4;
       drawSprite(dc.sp, cx, cy, dc.w, dc.h, dc.a);
@@ -231,11 +284,14 @@ function gameLoop(now) {
         ctx.save();
         ctx.translate(px, py);
         ctx.scale(1, ry / rx);
-        const g = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
-        g.addColorStop(0, `rgba(255, 255, 255, ${a0})`);
-        g.addColorStop(0.45, `rgba(232, 242, 255, ${a1})`);
-        g.addColorStop(0.78, `rgba(185, 212, 250, ${a1 * 0.35})`);
-        g.addColorStop(1, "rgba(185, 212, 250, 0)");
+        const g = cachedGradient(`mist-puff:${rx}:${a0}:${a1}`, () => {
+          const gradient = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+          gradient.addColorStop(0, `rgba(255, 255, 255, ${a0})`);
+          gradient.addColorStop(0.45, `rgba(232, 242, 255, ${a1})`);
+          gradient.addColorStop(0.78, `rgba(185, 212, 250, ${a1 * 0.35})`);
+          gradient.addColorStop(1, "rgba(185, 212, 250, 0)");
+          return gradient;
+        });
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
@@ -293,7 +349,7 @@ function gameLoop(now) {
       const d = DECORS[decorId];
       if (!d) return;
       const img = IMAGES[d.sprite];
-      if (!img) return;
+      if (!imageReady(img)) return;
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(sx, anchorY);
@@ -319,16 +375,19 @@ function gameLoop(now) {
       ctx.lineTo(844, baseY + 46);
       ctx.lineTo(234, baseY + 46);
       ctx.closePath();
-      const topGrad = ctx.createLinearGradient(0, baseY + 6, 0, baseY + 46);
-      if (isPink) {
-        topGrad.addColorStop(0, "rgba(255, 245, 252, 0.94)");
-        topGrad.addColorStop(0.55, "rgba(248, 224, 242, 0.78)");
-        topGrad.addColorStop(1, "rgba(232, 194, 226, 0)");
-      } else {
-        topGrad.addColorStop(0, "rgba(255, 255, 255, 0.96)");
-        topGrad.addColorStop(0.55, "rgba(232, 246, 255, 0.80)");
-        topGrad.addColorStop(1, "rgba(186, 222, 245, 0)");
-      }
+      const topGrad = cachedGradient(`cloud-top:${baseY}:${isPink ? 1 : 0}`, () => {
+        const gradient = ctx.createLinearGradient(0, baseY + 6, 0, baseY + 46);
+        if (isPink) {
+          gradient.addColorStop(0, "rgba(255, 245, 252, 0.94)");
+          gradient.addColorStop(0.55, "rgba(248, 224, 242, 0.78)");
+          gradient.addColorStop(1, "rgba(232, 194, 226, 0)");
+        } else {
+          gradient.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+          gradient.addColorStop(0.55, "rgba(232, 246, 255, 0.80)");
+          gradient.addColorStop(1, "rgba(186, 222, 245, 0)");
+        }
+        return gradient;
+      });
       ctx.fillStyle = topGrad;
       ctx.fill();
 
@@ -348,16 +407,19 @@ function gameLoop(now) {
       for (let i = 0; i < 9; i++) {
         const sx = 278 + i * 66;
         const py = baseY + 32;
-        const pg = ctx.createRadialGradient(sx, py - 3, 2, sx, py + 1, 27);
-        if (isPink) {
-          pg.addColorStop(0, "rgba(176, 108, 162, 0.54)");
-          pg.addColorStop(0.55, "rgba(218, 162, 206, 0.30)");
-          pg.addColorStop(1, "rgba(255, 232, 248, 0)");
-        } else {
-          pg.addColorStop(0, "rgba(92, 148, 192, 0.54)");
-          pg.addColorStop(0.52, "rgba(154, 200, 232, 0.30)");
-          pg.addColorStop(1, "rgba(225, 244, 255, 0)");
-        }
+        const pg = cachedGradient(`cloud-pocket:${baseY}:${i}:${isPink ? 1 : 0}`, () => {
+          const gradient = ctx.createRadialGradient(sx, py - 3, 2, sx, py + 1, 27);
+          if (isPink) {
+            gradient.addColorStop(0, "rgba(176, 108, 162, 0.54)");
+            gradient.addColorStop(0.55, "rgba(218, 162, 206, 0.30)");
+            gradient.addColorStop(1, "rgba(255, 232, 248, 0)");
+          } else {
+            gradient.addColorStop(0, "rgba(92, 148, 192, 0.54)");
+            gradient.addColorStop(0.52, "rgba(154, 200, 232, 0.30)");
+            gradient.addColorStop(1, "rgba(225, 244, 255, 0)");
+          }
+          return gradient;
+        });
         ctx.fillStyle = pg;
         ctx.beginPath();
         ctx.ellipse(sx, py, 25, 9.5, 0, 0, Math.PI * 2);
@@ -481,10 +543,13 @@ function gameLoop(now) {
       const isPink = fNum === 20, locked = !cloudUnlocked(fNum);
       if (!locked) {
         ctx.save();
-        const cg = ctx.createRadialGradient(168, baseY + 34, 8, 168, baseY + 38, 66);
-        cg.addColorStop(0, isPink ? "rgba(255, 232, 248, 0.92)" : "rgba(255, 255, 255, 0.94)");
-        cg.addColorStop(0.65, isPink ? "rgba(246, 204, 238, 0.72)" : "rgba(218, 242, 255, 0.75)");
-        cg.addColorStop(1, "rgba(218, 242, 255, 0)");
+        const cg = cachedGradient(`cloud-cuff:${baseY}:${isPink ? 1 : 0}`, () => {
+          const gradient = ctx.createRadialGradient(168, baseY + 34, 8, 168, baseY + 38, 66);
+          gradient.addColorStop(0, isPink ? "rgba(255, 232, 248, 0.92)" : "rgba(255, 255, 255, 0.94)");
+          gradient.addColorStop(0.65, isPink ? "rgba(246, 204, 238, 0.72)" : "rgba(218, 242, 255, 0.75)");
+          gradient.addColorStop(1, "rgba(218, 242, 255, 0)");
+          return gradient;
+        });
         ctx.fillStyle = cg;
         ctx.beginPath(); ctx.ellipse(174, baseY + 36, 66, 24, -0.05, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
@@ -492,14 +557,7 @@ function gameLoop(now) {
     });
 
     // Live Flying & Perching Bird Flock: real wing-flapping in flight, perching on clouds near pots/beanstalk, & swooping for bugs!
-    const perchSpots = STATE.floorBottom >= 20 ? [
-      { x: 175, y: 312 }, { x: 148, y: 452 },
-      { x: 245, y: 462 }, { x: 380, y: 462 }, { x: 512, y: 462 }, { x: 645, y: 462 }, { x: 778, y: 462 }
-    ] : [
-      { x: 145, y: 266 }, { x: 162, y: 358 }, { x: 148, y: 452 },
-      { x: 245, y: 262 }, { x: 380, y: 262 }, { x: 512, y: 262 }, { x: 645, y: 262 }, { x: 778, y: 262 },
-      { x: 245, y: 462 }, { x: 380, y: 462 }, { x: 512, y: 462 }, { x: 645, y: 462 }, { x: 778, y: 462 }
-    ];
+    const perchSpots = STATE.floorBottom >= 20 ? PERCH_SPOTS_PEAK : PERCH_SPOTS_LOW;
     const bugTargets = [];
     pair.forEach((fn, idx) => {
       const bY = idx === 0 ? 430 : 228;
@@ -588,14 +646,15 @@ function gameLoop(now) {
       const fIdx = Math.floor(t * flapRate + b.ph * 2) % 4;
       const spKey = (isFlying && b.flyFrames) ? b.flyFrames[fIdx] : b.sprite;
       const bImg = IMAGES[spKey] || IMAGES[b.sprite];
-      if (bImg) {
+      if (imageReady(bImg)) {
         ctx.save();
         const hopY = b.isPeacock
           ? (isFlying ? (Math.sin(t * 6.0 + b.ph * 2) * 4.0 + Math.sin(t * 1.9 + b.ph) * 5.2) : Math.sin(t * 2.4 + b.ph) * 1.2)
           : (isFlying ? Math.sin(t * 11 + b.ph * 2) * 3.2 : -Math.abs(Math.sin(t * 3.2 + b.ph)) * 2.0);
         // Subtle iridescent stardust sparkles trailing from the peacock's flowing tail while soaring
         if (b.isPeacock && isFlying) {
-          for (let si = 0; si < 3; si++) {
+          const trailCount = ambientParticleCount(3, currentAmbientDensity());
+          for (let si = 0; si < trailCount; si++) {
             const spPhase = (t * 2.4 + si * 0.35 + b.ph) % 1;
             const sx = b.x - b.vx * (32 + spPhase * 46);
             const sy = b.y + hopY + 14 + Math.sin(t * 4 + si * 2) * 7 + spPhase * 8;
@@ -739,22 +798,30 @@ function gameLoop(now) {
     // 0) Draw 1:1 Cổng Thời Gian (top-left) & Lâu Đài Hoàng Kim (top-right) high in the sky, well above the pots!
     const pFloat = Math.sin(t * 1.5) * 2.4;
     ctx.save();
-    const pg = ctx.createRadialGradient(188, 66 + pFloat, 6, 188, 66 + pFloat, 54);
-    pg.addColorStop(0, "rgba(255, 145, 255, 0.34)");
-    pg.addColorStop(1, "rgba(255, 145, 255, 0)");
+    ctx.translate(188, 66 + pFloat);
+    const pg = cachedGradient("twilight-portal-glow", () => {
+      const gradient = ctx.createRadialGradient(0, 0, 6, 0, 0, 54);
+      gradient.addColorStop(0, "rgba(255, 145, 255, 0.34)");
+      gradient.addColorStop(1, "rgba(255, 145, 255, 0)");
+      return gradient;
+    });
     ctx.fillStyle = pg;
-    ctx.beginPath(); ctx.arc(188, 66 + pFloat, 54, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 54, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     drawSprite("tw_portal", 186, 72 + pFloat, 120, 112, 1.0);
 
     const cFloat = Math.sin(t * 1.15 + 1.1) * 2.2;
     ctx.save();
-    const cg = ctx.createRadialGradient(812, 92 + cFloat, 12, 812, 92 + cFloat, 98);
-    cg.addColorStop(0, "rgba(255, 232, 130, 0.38)");
-    cg.addColorStop(0.55, "rgba(255, 200, 110, 0.16)");
-    cg.addColorStop(1, "rgba(255, 200, 110, 0)");
+    ctx.translate(812, 92 + cFloat);
+    const cg = cachedGradient("twilight-castle-glow", () => {
+      const gradient = ctx.createRadialGradient(0, 0, 12, 0, 0, 98);
+      gradient.addColorStop(0, "rgba(255, 232, 130, 0.38)");
+      gradient.addColorStop(0.55, "rgba(255, 200, 110, 0.16)");
+      gradient.addColorStop(1, "rgba(255, 200, 110, 0)");
+      return gradient;
+    });
     ctx.fillStyle = cg;
-    ctx.beginPath(); ctx.arc(812, 92 + cFloat, 98, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 98, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     drawSprite("tw_golden_castle", 812, 84 + cFloat, 176, 172, 1.0);
 
@@ -903,9 +970,12 @@ function gameLoop(now) {
     ctx.save();
     ctx.translate(fx, fy + Math.sin(t * (fairyFed ? 5.2 : 2.6)) * (fairyFed ? 4.5 : 2.5));
     // Soft fairy glow
-    const fGlow = ctx.createRadialGradient(0, 0, 6, 0, 0, fairyFed ? 54 : 38);
-    fGlow.addColorStop(0, fairyFed ? "rgba(255, 210, 255, 0.62)" : "rgba(215, 195, 255, 0.34)");
-    fGlow.addColorStop(1, "rgba(210, 140, 255, 0)");
+    const fGlow = cachedGradient(`fairy-glow:${fairyFed ? 1 : 0}`, () => {
+      const gradient = ctx.createRadialGradient(0, 0, 6, 0, 0, fairyFed ? 54 : 38);
+      gradient.addColorStop(0, fairyFed ? "rgba(255, 210, 255, 0.62)" : "rgba(215, 195, 255, 0.34)");
+      gradient.addColorStop(1, "rgba(210, 140, 255, 0)");
+      return gradient;
+    });
     ctx.fillStyle = fGlow;
     ctx.beginPath(); ctx.arc(0, 0, fairyFed ? 54 : 38, 0, Math.PI * 2); ctx.fill();
     ctx.save();
@@ -1028,8 +1098,7 @@ function gameLoop(now) {
         ctx.restore();
       }
       ctx.save();
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
+      syncCanvasSmoothing();
       drawSprite(u.id, u.x + lx, u.y + idle, uw, uh);
       drawSprite(u.orb, u.x + lx, u.y - (uh * 0.5 + 8) + Math.sin(t * 5 + u.y) * 3, 21, 21);
       ctx.restore();
@@ -1143,10 +1212,13 @@ function gameLoop(now) {
     if (mf === 1 || mf === 2) {
       if (mf === 2) {
         ctx.save();
-        const sg = ctx.createRadialGradient(495, 245, 6, 495, 245, 72);
-        sg.addColorStop(0, "rgba(255, 110, 210, 0.72)");
-        sg.addColorStop(0.6, "rgba(180, 90, 255, 0.25)");
-        sg.addColorStop(1, "rgba(180, 90, 255, 0)");
+        const sg = cachedGradient("mushroom-spring-glow", () => {
+          const gradient = ctx.createRadialGradient(495, 245, 6, 495, 245, 72);
+          gradient.addColorStop(0, "rgba(255, 110, 210, 0.72)");
+          gradient.addColorStop(0.6, "rgba(180, 90, 255, 0.25)");
+          gradient.addColorStop(1, "rgba(180, 90, 255, 0)");
+          return gradient;
+        });
         ctx.fillStyle = sg;
         ctx.beginPath(); ctx.arc(495, 245, 72, 0, Math.PI * 2); ctx.fill();
         ctx.font = `800 11px ${FONT_FAM}`; ctx.textAlign = "center";
@@ -1264,12 +1336,14 @@ function gameLoop(now) {
           }
         }
       });
-      STATE.fireflies.forEach(f => {
+      const ambientFireflies = ambientParticleCount(STATE.fireflies.length, currentAmbientDensity());
+      for (let i = 0; i < ambientFireflies; i++) {
+        const f = STATE.fireflies[i];
         const fx = f.x + Math.sin(t * 1.1 + f.ph) * 20, fy = f.y + Math.cos(t * 0.9 + f.ph) * 16;
         const a = 0.35 + 0.55 * Math.abs(Math.sin(t * 2 + f.ph));
         ctx.save(); ctx.fillStyle = `rgba(255, 232, 110, ${a})`; ctx.shadowColor = "#ffdd33"; ctx.shadowBlur = 10;
         ctx.beginPath(); ctx.arc(fx, fy, f.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      });
+      }
       let mExpB = 0, mGoldB = 0;
       decs.forEach(d => { const md = MUSH_DECORS[d.id]; mExpB += md ? md.bonusExp : 2; mGoldB += md ? md.bonusGold : 2; });
       list.forEach(s => { if (s.pedestal !== false) { mExpB += 1; mGoldB += 1; } });
@@ -1308,7 +1382,7 @@ function gameLoop(now) {
         if (prog < 0.45) drawSprite("flw_sprout", s.x, s.y - 12, 34, 34);
         else if (prog < 1) drawSwayingPlant("flw_bud", s.x, s.y - 20, 44, 50, t, i * 0.8, 0.48, 0.065);
         else {
-          drawSwayingPlant(({crop_monster: "material_fire", flw_jelly: "material_water", flw_coral: "material_sea"})[s.seed] || SEEDS[s.seed].sprite, s.x, s.y - 26, 60, 66, t, i * 0.8, 0.56, 0.105);
+          drawSwayingPlant(GREENHOUSE_ALCHEMY[s.seed]?.sprite || SEEDS[s.seed].sprite, s.x, s.y - 26, 60, 66, t, i * 0.8, 0.56, 0.105);
           drawSprite("ico_sickle_harvest", s.x + 18, s.y - 54 + bob, 24, 24);
         }
       });
@@ -1320,12 +1394,15 @@ function gameLoop(now) {
       ctx.fillText(`Hỏa Sinh: ${STATE.alchemyFlowers.fire}  •  Thủy Sinh: ${STATE.alchemyFlowers.water}  •  Hải Sinh: ${STATE.alchemyFlowers.sea}`, 368, 79);
       ctx.restore();
     } else if (mf === 5) {
-      const pulse = 0.9 + Math.sin(t * 3.2) * 0.1;
+      const pulse = Math.round((0.9 + Math.sin(t * 3.2) * 0.1) * 100) / 100;
       ctx.save();
-      const eg = ctx.createRadialGradient(488, 358, 12, 488, 358, 86 * pulse);
-      eg.addColorStop(0, "rgba(255, 225, 95, 0.85)");
-      eg.addColorStop(0.55, "rgba(255, 165, 30, 0.32)");
-      eg.addColorStop(1, "rgba(255, 165, 30, 0)");
+      const eg = cachedGradient(`firefly-egg-glow:${pulse}`, () => {
+        const gradient = ctx.createRadialGradient(488, 358, 12, 488, 358, 86 * pulse);
+        gradient.addColorStop(0, "rgba(255, 225, 95, 0.85)");
+        gradient.addColorStop(0.55, "rgba(255, 165, 30, 0.32)");
+        gradient.addColorStop(1, "rgba(255, 165, 30, 0)");
+        return gradient;
+      });
       ctx.fillStyle = eg;
       ctx.beginPath(); ctx.arc(488, 358, 86 * pulse, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
@@ -1433,9 +1510,12 @@ function gameLoop(now) {
         ctx.beginPath(); ctx.roundRect(bx, 66, 224, 18, 9); ctx.fill();
         ctx.strokeStyle = "#f7ca48"; ctx.lineWidth = 2; ctx.stroke();
         const fillW = Math.max(0, 218 * (cur / max));
-        const g = ctx.createLinearGradient(0, 68, 0, 82);
-        if (isLeft) { g.addColorStop(0, "#8cff5c"); g.addColorStop(1, "#1e9e2b"); }
-        else { g.addColorStop(0, "#ff7b7b"); g.addColorStop(1, "#c81e1e"); }
+        const g = cachedGradient(`battle-hp:${isLeft ? 1 : 0}`, () => {
+          const gradient = ctx.createLinearGradient(0, 68, 0, 82);
+          if (isLeft) { gradient.addColorStop(0, "#8cff5c"); gradient.addColorStop(1, "#1e9e2b"); }
+          else { gradient.addColorStop(0, "#ff7b7b"); gradient.addColorStop(1, "#c81e1e"); }
+          return gradient;
+        });
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.roundRect(bx + 3, 69, fillW, 12, 6); ctx.fill();
         ctx.font = `800 10px ${FONT_FAM}`; ctx.textAlign = "center";
@@ -1459,9 +1539,12 @@ function gameLoop(now) {
         // Soft natural radial shadow under roots/sapling
         ctx.save();
         const shR = tr.regrowAt ? 36 : 58;
-        const shg = ctx.createRadialGradient(tr.x, tr.y + 142, 4, tr.x, tr.y + 142, shR);
-        shg.addColorStop(0, "rgba(6, 22, 10, 0.52)");
-        shg.addColorStop(1, "rgba(6, 22, 10, 0)");
+        const shg = cachedGradient(`forest-shadow:${i}:${shR}`, () => {
+          const gradient = ctx.createRadialGradient(tr.x, tr.y + 142, 4, tr.x, tr.y + 142, shR);
+          gradient.addColorStop(0, "rgba(6, 22, 10, 0.52)");
+          gradient.addColorStop(1, "rgba(6, 22, 10, 0)");
+          return gradient;
+        });
         ctx.fillStyle = shg;
         ctx.beginPath(); ctx.ellipse(tr.x, tr.y + 142, shR, 14, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
@@ -1478,7 +1561,7 @@ function gameLoop(now) {
           // Tall natural forest trees extending smoothly up past the top canopy (zero flat-cut tops!)
           const tw = [184, 168, 192][i % 3], th = [510, 490, 520][i % 3];
           const tImg = IMAGES.tree_chop;
-          if (tImg) {
+          if (imageReady(tImg)) {
             ctx.save();
             ctx.translate(sx, tr.y + 146 - th / 2);
             if (i === 1) ctx.scale(-1, 1);
@@ -1628,7 +1711,7 @@ function gameLoop(now) {
     if (a.type === "water") {
       // Tilted pouring Watering Can + falling blue droplets + splash ring!
       const img = IMAGES.tool_watering_can;
-      if (img) {
+      if (imageReady(img)) {
         ctx.save();
         ctx.translate(a.x + 22, a.y - 54);
         ctx.rotate(-0.45 - Math.sin(p * Math.PI) * 0.28);
@@ -1646,7 +1729,7 @@ function gameLoop(now) {
     } else if (a.type === "fert") {
       // Classic KVTM tilted & shaking Fertilizer Pack/Bottle pouring shimmering granules & sparkles onto the plant!
       const fImg = IMAGES[a.sprite || "fert_6"] || IMAGES.fert_6;
-      if (fImg) {
+      if (imageReady(fImg)) {
         ctx.save();
         const shakeY = Math.sin(p * Math.PI * 5) * 3.2;
         ctx.translate(a.x + 22, a.y - 56 + shakeY);
@@ -1684,7 +1767,7 @@ function gameLoop(now) {
     } else if (a.type === "axe") {
       // Swinging Fantasy Woodcutting Axe + flying woodchips!
       const img = IMAGES.tool_wood_axe;
-      if (img) {
+      if (imageReady(img)) {
         ctx.save();
         ctx.translate(a.x, a.y);
         ctx.rotate(-0.9 + Math.sin(p * Math.PI) * 1.45);
@@ -1699,7 +1782,7 @@ function gameLoop(now) {
     } else if (a.type === "net") {
       // Green Butterfly Net swoosh arc + clover burst!
       const img = IMAGES.hud_net;
-      if (img) {
+      if (imageReady(img)) {
         ctx.save();
         ctx.translate(a.x, a.y);
         ctx.rotate(-0.8 + p * 1.6);
@@ -1707,7 +1790,7 @@ function gameLoop(now) {
         ctx.restore();
       }
       const cImg = IMAGES.ico_clover;
-      if (cImg) {
+      if (imageReady(cImg)) {
         for (let k = 0; k < 5; k++) {
           const ang = k * 1.25 + p * 2;
           ctx.drawImage(cImg, a.x + Math.cos(ang) * p * 32 - 8, a.y + Math.sin(ang) * p * 24 - 8, 16, 16);
@@ -1850,10 +1933,16 @@ function gameLoop(now) {
         ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 7); ctx.fill(); ctx.stroke();
         // Bright pink-magenta progress fill
         const fw = Math.max(6, (bw - 6) * Math.min(1, prog));
-        const pg = ctx.createLinearGradient(bx - bw / 2 + 3, 0, bx + bw / 2 - 3, 0);
-        pg.addColorStop(0, "#d91679"); pg.addColorStop(1, "#ff4da6");
+        ctx.save();
+        ctx.translate(bx - bw / 2 + 3, 0);
+        const pg = cachedGradient("crop-progress-fill", () => {
+          const gradient = ctx.createLinearGradient(0, 0, bw - 6, 0);
+          gradient.addColorStop(0, "#d91679"); gradient.addColorStop(1, "#ff4da6");
+          return gradient;
+        });
         ctx.fillStyle = pg;
-        ctx.beginPath(); ctx.roundRect(bx - bw / 2 + 3, by - bh / 2 + 3, fw, bh - 6, 4); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(0, by - bh / 2 + 3, fw, bh - 6, 4); ctx.fill();
+        ctx.restore();
         // Crisp HH:MM:SS text
         ctx.textAlign = "center";
         ctx.font = `900 12.5px ${FONT_FAM}`;
@@ -1881,6 +1970,13 @@ function gameLoop(now) {
       ]);
     }
   }
-  requestAnimationFrame(gameLoop);
+  if (gameLoopActive) gameLoopFrame = requestAnimationFrame(gameLoop);
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopGameLoop();
+    else if (gameLoopUnlocked) startGameLoop();
+  });
 }
 

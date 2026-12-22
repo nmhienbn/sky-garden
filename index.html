@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="src/styles/base.css" />
 <link rel="stylesheet" href="src/styles/r7-theme.css" />
 <link rel="stylesheet" href="src/styles/refinements.css" />
+<link rel="stylesheet" href="src/styles/auth.css" />
 </head>
 <body>
 <div id="stage-scaler">
@@ -18,8 +19,31 @@
     <canvas id="game-canvas" width="1944" height="1188"></canvas>
     <div id="custom-cursor"><img id="img-cursor-glove" class="glove-img" alt="" /><img id="img-cursor-held" class="held-item" alt="" /><span id="cursor-count" class="cursor-count"></span></div>
 
+    <!-- PROFILE GATE: static-host friendly Google / Demo / Offline profiles -->
+    <div id="auth-screen">
+      <img id="auth-bg" class="auth-bg" alt="" />
+      <div class="auth-shade"></div>
+      <section class="auth-panel" aria-label="Chọn hồ sơ nhà vườn">
+        <div class="auth-brand">
+          <img id="auth-wreath" class="auth-wreath" alt="" />
+          <img id="auth-logo" class="auth-logo" alt="Khu Vườn Trên Mây" />
+          <img id="auth-jack" class="auth-jack" alt="" />
+        </div>
+        <div class="auth-title">Khu Vườn Trên Mây</div>
+        <div class="auth-subtitle">Bản phục dựng Zing Me Web · chọn nhà vườn để vào game</div>
+        <p id="auth-returning" class="auth-copy">Mỗi hồ sơ có bản lưu riêng trên trình duyệt này.</p>
+        <div id="google-signin-button" class="google-signin-button"></div>
+        <button id="btn-auth-google" class="auth-btn google" type="button">Đăng nhập với Google</button>
+        <div id="auth-google-note" class="auth-note">Đang kiểm tra cấu hình Google…</div>
+        <div class="auth-divider"><span>hoặc</span></div>
+        <button id="btn-auth-demo" class="auth-btn demo" type="button">Vào Demo đầy đủ tính năng</button>
+        <button id="btn-auth-local" class="auth-btn local" type="button">Chơi Offline — sự nghiệp từ cấp 1</button>
+        <div class="auth-footnote">Demo có tài nguyên và khu vực mở sẵn để kiểm thử; bản lưu Demo tách biệt và chỉ đặt lại bằng nút trong Hồ sơ. Không cần GPU hay máy chủ riêng để chơi.</div>
+      </section>
+    </div>
+
     <!-- LOADING SCREEN -->
-    <div id="loading-screen">
+    <div id="loading-screen" class="hidden">
       <div class="load-wreath-wrap">
         <img id="img-load-wreath" class="load-wreath-img" alt="" />
         <img id="img-load-logo" class="load-logo-img" alt="Khu Vườn Trên Mây" />
@@ -49,6 +73,7 @@
           <div class="stat-row z-outline"><img id="img-ico-clover" alt="" /><span id="lbl-clover">13.637</span></div>
           <div class="stat-row z-outline" title="Z Coin"><img id="img-ico-star" alt="Z Coin" /><span id="lbl-xu">70 Z</span></div>
           <div class="exp-bar-mini" title="Kinh nghiệm lên cấp"><div id="exp-bar-fill" class="exp-bar-mini-fill"></div></div>
+          <div id="profile-strip" title="Hồ sơ đang chơi"><span id="lbl-profile-name">Nhà Vườn</span><b id="lbl-profile-kind" data-provider="local">OFFLINE</b></div>
         </div>
         <div class="left-float-icons">
           <div class="left-float-row">
@@ -108,7 +133,10 @@
           <div class="arena-plaque-title">Chiến Binh Đồng</div>
           <div class="arena-plaque-score" id="lbl-arena-score">Điểm: 164</div>
         </div>
-
+        <div class="arena-actions">
+          <button class="kvtm-btn gold" id="btn-start-battle" type="button">Khiêu Chiến Ngay</button>
+          <div class="arena-attempts" id="lbl-arena-attempts">Lượt hôm nay: 0/3</div>
+        </div>
       </div>
 
       <!-- 1:1 Classic Zing Me Arena Chest Popup Menu -->
@@ -189,6 +217,7 @@
   </div>
 </div>
 
+<script src="src/core/auth-config.js"></script>
 <script src="src/assets/registry.js"></script>
 <script src="src/core/runtime.js"></script>
 <script src="src/platform/audio.js"></script>
@@ -210,6 +239,8 @@
 <script src="src/core/cloud-progression.js"></script>
 <script src="src/gameplay/farming.js"></script>
 <script src="src/core/persistence.js"></script>
+<script src="src/core/auth.js"></script>
+<script src="src/core/demo.js"></script>
 <script src="src/core/bootstrap.js"></script>
 <script src="src/ui/r7-art-renderer.js"></script>
 </body>
